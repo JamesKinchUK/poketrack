@@ -128,7 +128,7 @@ func refresh() {
 	history.Observe(all, now)
 	for _, r := range all { if r.EventKind() == swarmfeed.Pheno { phenoSeen = true } }
 	items := swarmfeed.Rows(all, history, now, swarmfeed.Kind(settings.LiveKinds), swarmfeed.Kind(settings.HistoryKinds), settings.ShowHistory, loaded && healthy, phenoSeen)
-	if settings.LiveKinds & uint8(swarmfeed.Pheno) != 0 && !phenoSeen { fs += " · Pheno unverified" }
+	if (settings.LiveKinds & uint8(swarmfeed.Pheno) != 0 || (settings.ShowHistory && settings.HistoryKinds & uint8(swarmfeed.Pheno) != 0)) && !phenoSeen { fs += " · Pheno unverified" }
 	changed := syncEventViewport(len(items))
 	pageCount = max(1,(len(items)+visibleRows-1)/visibleRows)
 	if pageIndex >= pageCount { pageIndex = 0 }

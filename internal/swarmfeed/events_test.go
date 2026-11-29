@@ -41,3 +41,10 @@ func TestProvisionalPhenoSchema(t *testing.T) {
 	all,e=ParseEvents(strings.NewReader(strings.Replace(s,"Unova","Kanto",1)),now)
 	if e!=nil||len(all)!=0 { t.Fatal(all,e) }
 }
+
+func TestDistinctPhenosSameLocation(t *testing.T) {
+	now:=time.Unix(1800000000,0)
+	a:=Report{Kind:Pheno,Phenomenon:"Dust cloud",Region:"Unova",Location:"Route 4",Reported:now,Expires:now.Add(time.Minute)}
+	b:=a;b.Phenomenon="Shadow"
+	if len(ForRegion([]Report{a,b},"Unova",now))!=2 { t.Fatal("distinct phenomena merged") }
+}
