@@ -3,28 +3,15 @@ package security
 import (
 	"fmt"
 	"net/http"
-	"regexp"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
 
 const FeedURL = "https://docs.google.com/document/d/1r7-6-wBPoseczLfwVFd3UelNkTKCSQuaCZfSp1C8Sdw/export?format=txt"
 
-var exportHost = regexp.MustCompile(`^doc-[a-z0-9]+(-[a-z0-9]+)*-(docs|docstext)\.googleusercontent\.compackage security
-
-import (
-	"fmt"
-	"net/http"
-	"regexp"
-	"net/url"
-	"strings"
-	"time"
-)
-
-const FeedURL = "https://docs.google.com/document/d/1r7-6-wBPoseczLfwVFd3UelNkTKCSQuaCZfSp1C8Sdw/export?format=txt"
-
-)
+var exportHost = regexp.MustCompile(`^doc-[a-z0-9]+(-[a-z0-9]+)*-(docs|docstext)\.googleusercontent\.com$`)
 
 // Only the fixed public document and Google document export hosts are accepted.
 func AllowedFeed(u *url.URL, initial bool) bool {
@@ -56,9 +43,13 @@ func FeedClient() *http.Client {
 
 // Never include the URL path, query, userinfo or response body in diagnostics.
 func diagnosticHost(u *url.URL) string {
-	if u == nil { return "none" }
+	if u == nil {
+		return "none"
+	}
 	h := strings.ToLower(u.Hostname())
-	if h == "docs.google.com" || h == "docs.googleusercontent.com" || exportHost.MatchString(h) { return h }
+	if h == "docs.google.com" || h == "docs.googleusercontent.com" || exportHost.MatchString(h) {
+		return h
+	}
 	return "unapproved"
 }
 
