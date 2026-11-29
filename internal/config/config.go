@@ -11,6 +11,9 @@ import (
 )
 
 type Settings struct {
+	LiveKinds uint8 `json:"live_event_kinds"`
+	HistoryKinds uint8 `json:"history_event_kinds"`
+	ShowHistory bool `json:"show_event_history"`
 	SwarmOpacity   int             `json:"swarm_opacity"`
 	SwarmToggleKey string          `json:"swarm_toggle_key"`
 	SwarmLessKey   string          `json:"swarm_less_key"`
@@ -33,11 +36,13 @@ func Path() string {
 	return filepath.Join(d, "PokeMMOCompanion", "settings.json")
 }
 func Load() Settings {
-	s := Settings{Enabled: map[string]bool{}, SwarmMode: "overlay", OverlayX: 1100, OverlayY: 70, SwarmOpacity: hotkey.DefaultOpacity, SwarmToggleKey: hotkey.DefaultToggle, SwarmLessKey: hotkey.DefaultLess, SwarmMoreKey: hotkey.DefaultMore}
+	s := Settings{LiveKinds: 7, HistoryKinds: 7, ShowHistory: true, Enabled: map[string]bool{}, SwarmMode: "overlay", OverlayX: 1100, OverlayY: 70, SwarmOpacity: hotkey.DefaultOpacity, SwarmToggleKey: hotkey.DefaultToggle, SwarmLessKey: hotkey.DefaultLess, SwarmMoreKey: hotkey.DefaultMore}
 	b, e := security.ReadBounded(Path(), 64<<10)
 	if e == nil {
 		_ = json.Unmarshal(b, &s)
 	}
+	s.LiveKinds &= 7
+	s.HistoryKinds &= 7
 	if s.Enabled == nil {
 		s.Enabled = map[string]bool{}
 	}

@@ -1,4 +1,4 @@
-# PokeMMO Companion v0.1.23 — security candidate
+# PokeMMO Companion v0.1.24 — security candidate
 
 Designed by Mr. Kinch. Unofficial Windows x64 desktop companion. The swarm tracker displays public Alphapedia reports for all five regions with reported despawn times. No accounts, chat logs, gameplay automation, game-memory reads, network interception, rendering hooks or injection.
 
@@ -17,3 +17,6 @@ Click the cog for display mode, opacity, and keybinds. Drag header/edges to move
 The primary live network endpoint is the fixed public Google Docs export used by Alphapedia, with a narrow Google export redirect allowlist. It is checked every 60 seconds. Reports are community supplied, not verified game events. Zero reports is not proof that no swarms exist in the game. A malicious source can still supply plausible but false reports or become unavailable. Private candidates can retrieve fixed Black & White PNGs from a pinned PokéAPI GitHub revision, with build-bound SHA-256 verification before decoding and in-memory caching. No Pokémon artwork is bundled and public candidates keep remote sprites disabled until rights and privacy review. GitHub can see connection metadata and requested species IDs. The optional offline sprite pack requires a maintainer-reviewed, rights-cleared set with hashes embedded at build time. Existing downloaded image caches are not trusted or read. Swarm text and timers work without artwork.
 
 For a supported toolchain, use the included GitHub Actions workflow (automatic private builds on pushes to main; manual dispatch remains available) or see RELEASE.md. See SECURITY.md, PRIVACY.md and CHANGELOG.md for limitations and testing details.
+
+## Event filters
+Live Swarms, Alphas and provisional Phenos can be toggled separately. History independently shows the latest expired matching report per region from the bounded feed or current session. Both live reports and history are grouped by region; a page control appears if all rows cannot fit. The Google export sample confirms swarms and alphas only; Pheno parsing is provisional until a real typed report with an explicit expiry is confirmed. The tracker never invents a pheno timer. No additional network endpoint has been added.

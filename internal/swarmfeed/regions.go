@@ -16,7 +16,7 @@ func ForRegion(all []Report, region string, now time.Time) []Report {
 		if !strings.EqualFold(r.Region, region) || !r.Expires.After(now) {
 			continue
 		}
-		key := strings.ToLower(strings.TrimSpace(r.Pokemon)) + "\x00" + strings.ToLower(strings.TrimSpace(r.Location))
+		key := r.EventKind().String() + "\x00" + strings.ToLower(strings.TrimSpace(r.Pokemon)) + "\x00" + strings.ToLower(strings.TrimSpace(r.Location))
 		if i, ok := seen[key]; ok {
 			prev := out[i]
 			if (prev.Source == "MMOBreeder" && r.Source != "MMOBreeder") || ((prev.Source == "MMOBreeder") == (r.Source == "MMOBreeder") && r.Reported.After(prev.Reported)) {

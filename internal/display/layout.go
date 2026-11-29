@@ -191,3 +191,11 @@ func (l Layout) SpriteRow(i int) (RowBoxes, Box) {
 	}
 	return b, sp
 }
+
+ // WithRows adapts the five-row layout to a larger or paginated viewport.
+func WithRows(l Layout, count int) Layout {
+	if count<1 { count=1 }
+	l.Step=(l.Footer.Y-l.Top)/int32(count)
+	l.RowHeight=l.Step-3
+	return l
+}

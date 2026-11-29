@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"pokemmo-companion/internal/config"
 	"pokemmo-companion/internal/display"
@@ -47,7 +48,7 @@ func captureOverlaySize() {
 	}
 	var r win.Rect
 	if v, _, _ := getClientRect.Call(hwnd, uintptr(unsafe.Pointer(&r))); v != 0 && r.Right >= display.MinOverlayW && r.Bottom >= display.MinOverlayH {
-		settings.OverlayWidth, settings.OverlayHeight = display.OverlaySize(r.Right, r.Bottom)
+		settings.OverlayWidth, settings.OverlayHeight = display.OverlaySize(r.Right, max(display.MinOverlayH,r.Bottom-autoExtraHeight))
 	}
 }
 func saveDisplaySettings() {
@@ -68,6 +69,7 @@ func saveDisplaySettings() {
 	current.SwarmMode = settings.SwarmMode
 	current.SwarmOpacity = settings.SwarmOpacity
 	current.SetShortcuts(settings.Shortcuts())
+	current.LiveKinds, current.HistoryKinds, current.ShowHistory = settings.LiveKinds, settings.HistoryKinds, settings.ShowHistory
 	current.OverlayX, current.OverlayY = r.Left, r.Top
 	current.OverlayWidth, current.OverlayHeight = settings.OverlayWidth, settings.OverlayHeight
 	if err := config.Save(current); err != nil {
@@ -81,6 +83,8 @@ func changeMode(mode string) {
 	}
 	captureOverlaySize()
 	settings.SwarmMode = mode
+	autoExtraHeight=0
+	lastViewportKey=""
 	style, ex := displayStyles()
 	// Preserve the actual Z-order bits while changing layered-window style.
 	oldEx, _, _ := getWindowLong.Call(hwnd, ^uintptr(19))
@@ -167,14 +171,58 @@ func updateOverlayZOrder() {
 func preferredLayout() display.Layout {
 	return display.ForSize(settings.SwarmMode, settings.OverlayWidth, settings.OverlayHeight)
 }
+var autoExtraHeight int32
+var lastViewportKey string
+var lastPageCount int
+
+// A larger event set adds vertical space without overwriting the saved base size.
+// If the monitor cannot fit all rows, the header page button exposes the rest.
+func syncEventViewport(total int) bool {
+	base:=preferredLayout()
+	want:=min(maxVisibleRows,max(5,total))
+	target:=base.Height+int32(want-5)*base.Step
+	style,ex:=displayStyles()
+	frame:=win.Rect{Right:base.Width,Bottom:base.Height}
+	if settings.SwarmMode!="overlay" { adjustWindowRect.Call(uintptr(unsafe.Pointer(&frame)),uintptr(style),0,uintptr(ex)) }
+	frameH:=frame.Bottom-frame.Top-base.Height
+	old:=win.GetRect(hwnd)
+	work:=win.Rect{}
+	if mon,ok:=win.MonitorBounds(hwnd);ok { work=mon.Work; target=min(target,max(base.Height,work.Bottom-work.Top-frameH-12)) }
+	if settings.SwarmMode=="overlay" { target=min(display.MaxOverlayH,target) }
+	key:=fmt.Sprintf("%s/%d/%d/%d",settings.SwarmMode,base.Width,base.Height,want)
+	changed:=false
+	if !drag.active && key!=lastViewportKey && started {
+		lastViewportKey=key
+		newH:=target+frameH
+		x,y:=old.Left,old.Top
+		if work.Right>work.Left { x,y=display.Clamp(x,y,old.Right-old.Left,newH,work.Left,work.Top,work.Right,work.Bottom) }
+		if settings.SwarmMode=="overlay" { autoExtraHeight=max(0,target-base.Height) }
+		if old.Bottom-old.Top!=newH || x!=old.Left || y!=old.Top {
+			win.SetWindowPos.Call(hwnd,0,uintptr(x),uintptr(y),uintptr(old.Right-old.Left),uintptr(newH),win.SWP_NOZORDER|swpNoActivate)
+		}
+		changed=true
+	}
+	var cr win.Rect
+	height:=target
+	if v,_,_:=getClientRect.Call(hwnd,uintptr(unsafe.Pointer(&cr)));v!=0 && cr.Bottom>0 { height=cr.Bottom }
+	// Use the existing comfortable row spacing; never squeeze all events into 5 rows.
+	space:=height-base.Top-(base.Height-base.Footer.Y)
+	count:=min(want,max(1,int(space/max(1,base.Step-1))))
+	if count!=visibleRows { visibleRows=count;changed=true }
+	return changed
+}
 func currentLayout() display.Layout {
-	if settings.SwarmMode == "overlay" && hwnd != 0 {
-		var r win.Rect
-		if v, _, _ := getClientRect.Call(hwnd, uintptr(unsafe.Pointer(&r))); v != 0 && r.Right >= display.MinOverlayW && r.Bottom >= display.MinOverlayH {
-			return display.ForSize("overlay", r.Right, r.Bottom)
+	base:=preferredLayout()
+	var cr win.Rect
+	if hwnd!=0 {
+		if v,_,_:=getClientRect.Call(hwnd,uintptr(unsafe.Pointer(&cr)));v!=0 && cr.Bottom>=100 && cr.Right>=display.MinOverlayW {
+			if settings.SwarmMode=="overlay" { base=display.ForSize("overlay",cr.Right,cr.Bottom) } else {
+				base.Height=cr.Bottom
+				base.Footer.Y=cr.Bottom-35
+			}
 		}
 	}
-	return preferredLayout()
+	return display.WithRows(base,max(1,min(visibleRows,int((base.Footer.Y-base.Top)/34))))
 }
 func applyOpacity() {
 	if settings.SwarmMode == "overlay" {
@@ -191,6 +239,7 @@ func applyLayout() {
 			win.Send(h, win.WM_SETFONT, f, 1)
 		}
 	}
+	if pageCount>1 { l.Header.W = max(80,l.Header.W-60) }
 	if settings.SwarmMode == "overlay" {
 		move(headerLabel, l.Header, boldFont)
 		win.ShowWindow.Call(subtitleLabel, win.SW_HIDE)
@@ -200,12 +249,17 @@ func applyLayout() {
 		win.ShowWindow.Call(subtitleLabel, win.SW_SHOW)
 	}
 	for i, row := range rows {
+		show:=uintptr(win.SW_HIDE)
+		if i<visibleRows { show=swShowNoActivate }
+		for _,c:=range []uintptr{row.region,row.pokemon,row.location,row.detail} { win.ShowWindow.Call(c,show) }
+		if i>=visibleRows { win.ShowWindow.Call(row.sprite,win.SW_HIDE); continue }
 		b := l.Row(i)
 		if activeSpriteRows[i] {
 			var sp display.Box
 			b, sp = l.SpriteRow(i)
 			move(row.sprite, sp, 0)
-		}
+			win.ShowWindow.Call(row.sprite,swShowNoActivate)
+		} else { win.ShowWindow.Call(row.sprite,win.SW_HIDE) }
 		if settings.SwarmMode == "overlay" {
 			move(row.region, b.Region, compactFont)
 			move(row.pokemon, b.Pokemon, compactFont)
@@ -219,6 +273,10 @@ func applyLayout() {
 		}
 	}
 	move(modeButton, l.Button, 0)
+	if pageCount>1 {
+		move(pageButton,display.Box{X:l.ButtonX-60,Y:l.Button.Y,W:54,H:20},compactFont)
+		win.ShowWindow.Call(pageButton,swShowNoActivate)
+	} else { win.ShowWindow.Call(pageButton,win.SW_HIDE) }
 	f := normalFont
 	if settings.SwarmMode == "overlay" {
 		f = compactFont
@@ -226,18 +284,4 @@ func applyLayout() {
 	move(feedStatusLabel, l.Footer, f)
 }
 
-var activeSpriteRows [5]bool
-
-func layoutRowSprite(i int, active bool) {
-	if activeSpriteRows[i] == active {
-		return
-	}
-	activeSpriteRows[i] = active
-	if active {
-		win.ShowWindow.Call(rows[i].sprite, swShowNoActivate)
-	} else {
-		win.ShowWindow.Call(rows[i].sprite, win.SW_HIDE)
-	}
-	applyLayout()
-	invalidateRect.Call(hwnd, 0, 1)
-}
+var activeSpriteRows [maxVisibleRows]bool

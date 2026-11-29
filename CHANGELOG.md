@@ -1,3 +1,11 @@
+# v0.1.24 candidate
+
+- Alpha support using validated community feed reports and actual despawn times.
+- Provisional Pheno parser; coverage not yet verified with a real source record, Unova only, no invented timers.
+- Independently configurable live event types and latest expired report types; history toggle.
+- Separate rows for simultaneous events, expandable paginated viewport with saved base geometry.
+- Existing security and sprite policies retained.
+
 # v0.1.23 candidate
 
 - More spacious 400 x 278 default overlay; minimum 330 x 253, old default migrated; other saved geometry retained within safe bounds.

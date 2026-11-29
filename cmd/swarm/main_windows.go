@@ -29,10 +29,16 @@ const (
 	WM_REPORT_UPDATED = win.WM_APP + 31
 )
 
-var regions = []string{"Kanto", "Johto", "Hoenn", "Sinnoh", "Unova"}
+const maxVisibleRows = 12
+var regions = swarmfeed.Regions
+var history = swarmfeed.History{}
+var phenoSeen bool
+var visibleRows = 5
+var pageIndex, pageCount int
+var pageButton uintptr
 var (
 	hwnd, feedStatusLabel, modeButton, headerLabel, subtitleLabel            uintptr
-	rows                                                                     [5]regionRow
+	rows                                                                     [maxVisibleRows]regionRow
 	labels                                                                   = map[uintptr]labelStyle{}
 	lastText                                                                 = map[uintptr]string{}
 	backgroundBrush, rowBrush, normalFont, boldFont, headerFont, compactFont uintptr
@@ -119,42 +125,43 @@ func refresh() {
 	fs := feedState
 	mx.RUnlock()
 	now := time.Now()
-	for i, region := range regions {
-		row := rows[i]
-		matches := swarmfeed.ForRegion(all, region, now)
-		if len(matches) == 0 {
+	history.Observe(all, now)
+	for _, r := range all { if r.EventKind() == swarmfeed.Pheno { phenoSeen = true } }
+	items := swarmfeed.Rows(all, history, now, swarmfeed.Kind(settings.LiveKinds), swarmfeed.Kind(settings.HistoryKinds), settings.ShowHistory, loaded && healthy, phenoSeen)
+	if settings.LiveKinds & uint8(swarmfeed.Pheno) != 0 && !phenoSeen { fs += " · Pheno unverified" }
+	changed := syncEventViewport(len(items))
+	pageCount = max(1,(len(items)+visibleRows-1)/visibleRows)
+	if pageIndex >= pageCount { pageIndex = 0 }
+	start := pageIndex*visibleRows
+	for i, row := range rows {
+		idx := start+i
+		if i >= visibleRows || idx >= len(items) {
 			setRowSprite(row.sprite, "")
-			layoutRowSprite(i, false)
-			if loaded && healthy {
-				updateText(row.pokemon, "No active swarm")
-			} else {
-				updateText(row.pokemon, "Feed unavailable")
-			}
-			updateText(row.detail, "")
-			updateText(row.location, "—")
+			if activeSpriteRows[i] { activeSpriteRows[i]=false; changed=true }
+			updateText(row.region,"")
+			updateText(row.pokemon,"")
+			updateText(row.location,"")
+			updateText(row.detail,"")
 			continue
 		}
-		r := matches[0]
-		setRowSprite(row.sprite, r.Pokemon)
-		layoutRowSprite(i, spriteReady(row.sprite))
-		name := r.Pokemon
-		if len(matches) > 1 {
-			name += fmt.Sprintf(" (+%d more)", len(matches)-1)
-		}
-		updateText(row.pokemon, name)
-		updateText(row.location, r.Location)
-		seconds := int((r.Expires.Sub(now) + time.Second - 1) / time.Second)
-		if seconds < 0 {
-			seconds = 0
-		}
-		detail := fmt.Sprintf("%02d:%02d", seconds/60, seconds%60)
-		if !healthy {
-			detail += "*"
-		}
-
-		updateText(row.detail, detail)
+		v := items[idx]
+		updateText(row.region,v.Region)
+		updateText(row.pokemon,v.Title)
+		updateText(row.location,v.Location)
+		updateText(row.detail,v.Detail)
+		setRowSprite(row.sprite,v.Sprite)
+		ready := spriteReady(row.sprite)
+		if activeSpriteRows[i] != ready { activeSpriteRows[i]=ready; changed=true }
 	}
-	updateText(feedStatusLabel, fs)
+	updateText(feedStatusLabel,fs)
+	if pageCount>1 {
+		win.Text(pageButton,fmt.Sprintf("%d/%d >",pageIndex+1,pageCount))
+	} else { win.Text(pageButton,"") }
+	if changed || lastPageCount != pageCount {
+		lastPageCount=pageCount
+		applyLayout()
+		invalidateRect.Call(hwnd,0,1)
+	}
 }
 
 // Classify failures without logging arbitrary response content, URLs or tokens.
@@ -193,7 +200,7 @@ func pollFeed() {
 		var reports []swarmfeed.Report
 		failure := "request creation"
 		if err == nil {
-			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.23 (community swarm reader)")
+			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.24 (community swarm reader)")
 			req.Header.Set("Accept", "text/plain, application/json, */*")
 			req.Header.Set("Cache-Control", "no-cache")
 			req.Header.Set("Pragma", "no-cache")
@@ -214,7 +221,7 @@ func pollFeed() {
 						err = fmt.Errorf("response too large")
 						failure = "response too large"
 					} else {
-						reports, err = swarmfeed.ParseWiki(strings.NewReader(strings.TrimPrefix(string(body), "\ufeff")), time.Now())
+						reports, err = swarmfeed.ParseEvents(strings.NewReader(strings.TrimPrefix(string(body), "\ufeff")), time.Now())
 						failure = "JSON or report validation failed"
 					}
 					log.Printf("Alphapedia response bytes=%d", len(body))
@@ -230,11 +237,12 @@ func pollFeed() {
 		} else {
 			feedLoaded = true
 			remoteReports = reports
-			feedState = fmt.Sprintf("Alphapedia: %s · %d active", time.Now().Format("15:04:05"), len(reports))
-			log.Printf("Alphapedia active ordinary swarms: %d", len(reports))
+			active := 0
 			for _, r := range reports {
-				log.Printf("region=%q pokemon=%q location=%q expiry=%s", r.Region, r.Pokemon, r.Location, r.Expires.UTC().Format(time.RFC3339))
+				if r.Expires.After(time.Now()) { active++ }
 			}
+			feedState = fmt.Sprintf("Alphapedia: %s · %d active", time.Now().Format("15:04:05"), active)
+			log.Printf("Alphapedia validated reports=%d active=%d", len(reports),active)
 		}
 		mx.Unlock()
 		win.Post(hwnd, WM_REPORT_UPDATED, 0, 0)
@@ -251,9 +259,11 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		boldFont = font(-16, 600)
 		headerFont = font(-21, 600)
 		compactFont = font(-13, 400)
-		headerLabel = label(h, "Swarm reports", 14, 7, 320, 29, bright, false, headerFont)
+		headerLabel = label(h, "Event reports", 14, 7, 320, 29, bright, false, headerFont)
 		subtitleLabel = label(h, "All regions · Reported despawn times", 15, 34, 490, 24, muted, false, normalFont)
-		for i, region := range regions {
+		for i := range rows {
+			region := ""
+			if i < len(regions) { region = regions[i] }
 			y := rowTop + int32(i)*rowStep
 			rows[i] = regionRow{
 				region:   label(h, region, 18, y+8, 92, 24, accent, true, boldFont),
@@ -265,6 +275,7 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		}
 		feedStatusLabel = label(h, "Connecting…", 15, 482, 490, 24, muted, false, normalFont)
 		modeButton = win.Control("BUTTON", "⚙", 0x0000000B|win.WS_TABSTOP, 365, 8, 140, 27, h, idMode)
+		pageButton = win.Control("BUTTON", "", 0x0000000B|win.WS_TABSTOP, 0, 0, 54, 20, h, 602)
 		applyLayout()
 		started = true
 		win.SetTimer.Call(h, 1, 1000, 0)
@@ -276,7 +287,7 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		var rect win.Rect
 		getClientRect.Call(h, uintptr(unsafe.Pointer(&rect)))
 		fillRect.Call(w, uintptr(unsafe.Pointer(&rect)), backgroundBrush)
-		for i := range regions {
+		for i := 0; i < visibleRows; i++ {
 			layout := currentLayout()
 			y := layout.Top + int32(i)*layout.Step
 			rect = win.Rect{Left: 6, Top: y, Right: layout.Width - 6, Bottom: y + layout.RowHeight}
@@ -309,8 +320,10 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		handleShortcut(int(w))
 		return 0
 	case win.WM_COMMAND:
-		if int(win.GetLoWord(w)) == idMode {
-			openSettings()
+		switch int(win.GetLoWord(w)) {
+		case idMode: openSettings()
+		case 602:
+			if pageCount > 1 { pageIndex=(pageIndex+1)%pageCount; refresh() }
 		}
 		return 0
 	case 0x002B: // WM_DRAWITEM: flat, dark cog instead of native white button.
@@ -318,6 +331,7 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			drawGear(l)
 			return 1
 		}
+		if w == 602 && l != 0 { drawSettingsButton(l); return 1 }
 	case 0x0021: // WM_MOUSEACTIVATE: viewing/clicking the overlay must not steal game focus.
 		if settings.SwarmMode == "overlay" {
 			hit := win.GetLoWord(l)
@@ -406,7 +420,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "swarm.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("Swarm Tracker v0.1.23 startup")
+	log.Print("Swarm Tracker v0.1.24 startup")
 	settings = config.Load()
 	log.Printf("displaying all five regions; display mode=%s", settings.SwarmMode)
 	feed = readFeed()
@@ -448,7 +462,7 @@ func main() {
 		win.Error("Could not register swarm window.")
 		return
 	}
-	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.23", exStyle, style, x, y, width, height, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.24", exStyle, style, x, y, width, height, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create swarm overlay.")
 		return
@@ -470,5 +484,5 @@ func main() {
 			deleteObject.Call(obj)
 		}
 	}
-	log.Print("Swarm Tracker v0.1.23 window closed normally")
+	log.Print("Swarm Tracker v0.1.24 window closed normally")
 }

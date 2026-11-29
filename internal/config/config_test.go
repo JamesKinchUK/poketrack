@@ -109,3 +109,13 @@ func TestMigrateOldDefaultGeometry(t *testing.T) {
 	s = Load()
 	if s.OverlayWidth != 400 || s.OverlayHeight != 278 { t.Fatal(s) }
 }
+
+func TestEventPreferences(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME",t.TempDir())
+	s:=Load()
+	if s.LiveKinds!=7 || s.HistoryKinds!=7 || !s.ShowHistory { t.Fatal(s) }
+	s.LiveKinds=0;s.HistoryKinds=2;s.ShowHistory=false
+	if e:=Save(s);e!=nil { t.Fatal(e) }
+	s=Load()
+	if s.LiveKinds!=0 || s.HistoryKinds!=2 || s.ShowHistory { t.Fatal(s) }
+}

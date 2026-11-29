@@ -19,6 +19,8 @@ const modNoRepeat = 0x4000
 const swShowNoActivate = 4
 
 var (
+	eventButtons [7]uintptr
+	originalExtraHeight int32
 	registerHotKey                                              = win.User32.NewProc("RegisterHotKey")
 	unregisterHotKey                                            = win.User32.NewProc("UnregisterHotKey")
 	setForegroundWindow                                         = win.User32.NewProc("SetForegroundWindow")
@@ -107,10 +109,11 @@ func openSettings() {
 		}
 		settingsClassRegistered = true
 	}
-	const w, h int32 = 454, 398
+	const w, h int32 = 454, 536
 	parent := win.GetRect(hwnd)
 	x, y := settingsPosition(parent, w, h)
 	originalSettings, originalRect = settings, parent
+	originalExtraHeight=autoExtraHeight
 	previewActive = true
 	draftMode = settings.SwarmMode
 	draftOpacity = hotkey.SnapOpacity(settings.SwarmOpacity)
@@ -137,7 +140,7 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 	switch msg {
 	case win.WM_CREATE:
 		settingsWindow = h
-		settingsLabel(h, "Swarm settings", 16, 10, 380, 27, bright, headerFont)
+		settingsLabel(h, "Tracker settings", 16, 10, 380, 27, bright, headerFont)
 		settingsLabel(h, "Display mode", 16, 51, 170, 24, muted, normalFont)
 		modeButtons[0] = settingsButton(h, "Overlay", 186, 45, 120, 30, 801)
 		modeButtons[1] = settingsButton(h, "Window", 313, 45, 125, 30, 808)
@@ -160,10 +163,20 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		if registrationError != "" {
 			status = "Shortcuts inactive: " + registrationError
 		}
-		settingsStatus = settingsLabel(h, status, 16, 326, 420, 30, rgb(255, 185, 140), compactFont)
-		settingsLabel(h, "Designed by Mr. Kinch", 16, 367, 228, 19, muted, compactFont)
-		settingsButton(h, "Save", 252, 360, 90, 28, 806)
-		settingsButton(h, "Cancel", 350, 360, 88, 28, 807)
+		settingsLabel(h, "Live events", 16, 328, 138, 25, bright, boldFont)
+		settingsLabel(h, "Latest expired report", 16, 366, 165, 25, bright, boldFont)
+		names := []string{"Swarms","Alphas","Phenos"}
+		for i,n:=range names {
+			eventButtons[i]=settingsButton(h,n,176+int32(i)*88,324,84,30,820+i)
+			eventButtons[i+3]=settingsButton(h,n,176+int32(i)*88,405,84,30,823+i)
+		}
+		eventButtons[6]=settingsButton(h,"Show history",176,363,262,30,826)
+		settingsLabel(h,"History types",16,410,152,22,muted,normalFont)
+		settingsStatus = settingsLabel(h, status, 16, 454, 420, 30, rgb(255, 185, 140), compactFont)
+		settingsLabel(h, "Designed by Mr. Kinch", 16, 504, 228, 19, muted, compactFont)
+		settingsButton(h, "Save", 252, 498, 90, 28, 806)
+		settingsButton(h, "Cancel", 350, 498, 88, 28, 807)
+		updateEventButtons()
 		return 0
 	case 0x0014: // WM_ERASEBKGND
 		var r win.Rect
@@ -203,6 +216,17 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			for _, b := range modeButtons {
 				invalidateRect.Call(b, 0, 1)
 			}
+		case 820,821,822,823,824,825,826:
+			id:=int(win.GetLoWord(w))
+			switch {
+			case id<=822: settings.LiveKinds ^= uint8(1<<(id-820))
+			case id<=825: settings.HistoryKinds ^= uint8(1<<(id-823))
+			default: settings.ShowHistory = !settings.ShowHistory
+			}
+			pageIndex=0
+			updateEventButtons()
+			refresh()
+			repositionSettingsIfOverlapping()
 		case 806:
 			saveFromDialog()
 		case 807:
@@ -225,10 +249,28 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 	}
 	return win.Default(h, msg, w, l)
 }
+func eventSelected(id uint32) bool {
+	switch {
+	case id>=820 && id<=822: return settings.LiveKinds & uint8(1<<(id-820))!=0
+	case id>=823 && id<=825: return settings.HistoryKinds & uint8(1<<(id-823))!=0
+	case id==826: return settings.ShowHistory
+	}
+	return false
+}
+func updateEventButtons() {
+	names:=[]string{"Swarms","Alphas","Phenos","Swarms","Alphas","Phenos","Show history"}
+	for i,b:=range eventButtons {
+		if b==0 { continue }
+		s:=names[i]
+		if eventSelected(uint32(820+i)) { s="✓ "+s }
+		win.Text(b,s)
+		invalidateRect.Call(b,0,1)
+	}
+}
 func drawSettingsButton(l uintptr) {
 	d := (*drawItem)(unsafe.Pointer(l))
 	id := d.controlID
-	selected := id == 801 && draftMode == "overlay" || id == 808 && draftMode == "window" || id == 806
+	selected := id == 801 && draftMode == "overlay" || id == 808 && draftMode == "window" || id == 806 || eventSelected(id)
 	bgBrush := rowBrush
 	fg := bright
 	if selected {
@@ -273,6 +315,7 @@ func saveFromDialog() {
 	settings.SwarmOpacity = draftOpacity
 	previewActive = false
 	win.DestroyWindow.Call(settingsWindow)
+	refresh()
 	applyOpacity()
 	saveDisplaySettings()
 	log.Printf("swarm preferences changed: mode=%s opacity=%d shortcuts=%v", settings.SwarmMode, settings.SwarmOpacity, values)
@@ -323,10 +366,14 @@ func cancelSettings() {
 	}
 	if previewActive {
 		settings.SwarmOpacity = originalSettings.SwarmOpacity
+		settings.LiveKinds,settings.HistoryKinds,settings.ShowHistory=originalSettings.LiveKinds,originalSettings.HistoryKinds,originalSettings.ShowHistory
+		pageIndex=0
 		// Restore original mode and geometry; preview changes were not persisted.
 		changeMode(originalSettings.SwarmMode)
 		settings.OverlayWidth, settings.OverlayHeight = originalSettings.OverlayWidth, originalSettings.OverlayHeight
 		r := originalRect
+		autoExtraHeight=originalExtraHeight
+		lastViewportKey=""
 		win.SetWindowPos.Call(hwnd, 0, uintptr(r.Left), uintptr(r.Top), uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), win.SWP_NOZORDER|swpNoActivate)
 		applyLayout()
 		applyOpacity()
