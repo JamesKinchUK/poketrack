@@ -1,9 +1,14 @@
 name: Windows candidate build
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: candidate-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -20,7 +25,7 @@ jobs:
       - run: go test ./internal/swarmfeed -run '^$' -fuzz FuzzWiki -fuzztime 20s
       - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./cmd/launcher ./cmd/swarm
   package:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.repository.private == true))
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
