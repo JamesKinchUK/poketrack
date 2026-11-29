@@ -17,7 +17,7 @@ import (
 // ParseLandingPhenos extracts only whitelisted fields from the fixed public
 // landing-status JSON. HTML is never displayed, executed, or used to fetch URLs.
 var cardPattern = regexp.MustCompile(`(?is)<article\s+class="pheno-card(?: [a-z-]+)*"\s*>(.*?)</article\s*>`)
-var tagPattern = regexp.MustCompile(`(?is)<(p|span)\s+[^<>]{1,2048}>`)
+var tagPattern = regexp.MustCompile(`(?is)<(p|span)\s+[^<>]{1,1000}>`)
 var attrPattern = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9-]*)="([^"]*)"`)
 
 func attrs(tag string) map[string]string {
