@@ -1,0 +1,7 @@
+/dist/
+*.exe
+*.log
+*.log.1
+settings.json
+*.tmp
+/sprite-pack/
