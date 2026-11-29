@@ -71,5 +71,5 @@ func TestMaliciousWiki(t *testing.T) {
 func FuzzWiki(f *testing.F) {
 	f.Add([]byte(`[]`))
 	f.Add([]byte(`[{"topic":"swarmpings"}]`))
-	f.Fuzz(func(t *testing.T, b []byte) { _, _ = ParseWiki(strings.NewReader(string(b)), time.Unix(1795561500, 0)); _, _ = ParseEvents(strings.NewReader(string(b)), time.Unix(1795561500, 0)) })
+	f.Fuzz(func(t *testing.T, b []byte) { _, _ = ParseWiki(strings.NewReader(string(b)), time.Unix(1795561500, 0)); _, _ = ParseEvents(strings.NewReader(string(b)), time.Unix(1795561500, 0)); _, _ = ParseLandingPhenos(strings.NewReader(string(b)), time.Unix(1795561500, 0)) })
 }

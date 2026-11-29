@@ -30,3 +30,20 @@ func TestLandingPhenoHistory(t *testing.T) {
  }
  if _,e:=ParseLandingPhenos(strings.NewReader(phenoFixture("3600")),now.Add(time.Hour));e==nil {t.Fatal("stale timestamp accepted")}
 }
+
+func TestExplicitPhenoCountdown(t *testing.T) {
+ now:=time.Date(2026,11,29,23,32,37,0,time.UTC)
+ var d map[string]string
+ if e:=json.Unmarshal([]byte(phenoFixture("3600")),&d);e!=nil {t.Fatal(e)}
+ d["pheno_section_html"]=strings.Replace(d["pheno_section_html"],"<p class=\"swarm-card-age\" data-timedelta=\"3600\">x</p>","<p class=\"swarm-card-despawn\"><span data-i18n=\"Despawns in __(timedelta::text::timestamp)__\" data-timedelta=\"444\">x</span></p>",1)
+ b,_:=json.Marshal(d)
+ all,e:=ParseLandingPhenos(strings.NewReader(string(b)),now)
+ if e!=nil {t.Fatal(e)}
+ active:=ForRegion(all,"Unova",now)
+ if len(active)!=1||active[0].Expires.Sub(now)!=444*time.Second||active[0].HistoryOnly {t.Fatal(active)}
+}
+func FuzzLandingPheno(f *testing.F) {
+ f.Add([]byte(phenoFixture("3600")))
+ f.Add([]byte("{}"))
+ f.Fuzz(func(t *testing.T,b []byte){_,_=ParseLandingPhenos(strings.NewReader(string(b)),time.Date(2026,11,29,23,32,37,0,time.UTC))})
+}

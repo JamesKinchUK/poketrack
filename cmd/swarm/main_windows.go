@@ -34,6 +34,7 @@ var regions = swarmfeed.Regions
 var history = swarmfeed.History{}
 var landingReports []swarmfeed.Report
 var landingHealthy bool
+var phenoLiveVerified bool
 var visibleRows = 5
 var pageIndex, pageCount int
 var pageButton uintptr
@@ -129,9 +130,10 @@ func refresh() {
 	mx.RUnlock()
 	now := time.Now()
 	history.Observe(all, now)
-	phenoSeen := phenoHealthy
-	items := swarmfeed.Rows(all, history, now, swarmfeed.Kind(settings.LiveKinds), swarmfeed.Kind(settings.HistoryKinds), settings.ShowHistory, loaded && healthy, phenoSeen)
-	if (settings.LiveKinds & uint8(swarmfeed.Pheno) != 0 || (settings.ShowHistory && settings.HistoryKinds & uint8(swarmfeed.Pheno) != 0)) && !phenoSeen { fs += " · Pheno offline" }
+	for _, r := range all { if r.EventKind()==swarmfeed.Pheno && !r.HistoryOnly && r.Expires.After(now) { phenoLiveVerified=true } }
+	phenoSeen := phenoHealthy && phenoLiveVerified
+	items := swarmfeed.Rows(all, history, now, swarmfeed.Kind(settings.LiveKinds), swarmfeed.Kind(settings.HistoryKinds), settings.ShowHistory, loaded && healthy, phenoSeen, phenoHealthy)
+	if (settings.LiveKinds & uint8(swarmfeed.Pheno) != 0 || (settings.ShowHistory && settings.HistoryKinds & uint8(swarmfeed.Pheno) != 0)) { if !phenoHealthy { fs += " · Pheno offline" } else if !phenoLiveVerified { fs += " · Pheno live unverified" } }
 	changed := syncEventViewport(len(items))
 	pageCount = max(1,(len(items)+visibleRows-1)/visibleRows)
 	if pageIndex >= pageCount { pageIndex = 0 }
@@ -152,7 +154,9 @@ func refresh() {
 		updateText(row.pokemon,v.Title)
 		updateText(row.location,v.Location)
 		updateText(row.detail,v.Detail)
+		oldSpriteCount:=strings.Count(spriteNames[row.sprite],"|")
 		setRowSprite(row.sprite,v.Sprite)
+		if oldSpriteCount!=strings.Count(spriteNames[row.sprite],"|") { changed=true }
 		ready := spriteReady(row.sprite)
 		if activeSpriteRows[i] != ready { activeSpriteRows[i]=ready; changed=true }
 	}

@@ -69,7 +69,7 @@ func age(t, now time.Time) string {
 }
 // Rows groups every matching active event and independently the latest expired
 // report matching the chosen history types. There is no synthetic countdown.
-func Rows(all []Report, h History, now time.Time, live, historical Kind, showHistory, healthy, phenoSeen bool) []DisplayRow {
+func Rows(all []Report, h History, now time.Time, live, historical Kind, showHistory, healthy, phenoSeen bool, phenoHealth ...bool) []DisplayRow {
 	out := []DisplayRow{}
 	for _, region := range Regions {
 		start := len(out)
@@ -79,7 +79,9 @@ func Rows(all []Report, h History, now time.Time, live, historical Kind, showHis
 			if applicable & r.EventKind() == 0 { continue }
 			sec := int((r.Expires.Sub(now)+time.Second-1)/time.Second)
 			detail := fmt.Sprintf("%02d:%02d",sec/60,sec%60)
-			if !healthy { detail += "*" }
+			ok:=healthy
+			if r.EventKind()==Pheno && len(phenoHealth)>0 { ok=phenoHealth[0] }
+			if !ok { detail += "*" }
 			out = append(out,DisplayRow{Region:region,Title:r.Title(),Location:r.Location,Detail:detail,Sprite:r.Sprites()})
 		}
 		if showHistory && historical != 0 {
@@ -90,9 +92,10 @@ func Rows(all []Report, h History, now time.Time, live, historical Kind, showHis
 		if len(out)==start {
 			title := "No active reports"
 			switch {
-			case !healthy: title = "Feed unavailable"
 			case applicable == 0: title = "No selected events"
-			case applicable == Pheno && !phenoSeen: title = "Pheno feed unverified"
+			case applicable == Pheno && len(phenoHealth)>0 && !phenoHealth[0]: title = "Pheno feed unavailable"
+			case applicable == Pheno && !phenoSeen: title = "Pheno live unverified"
+			case applicable != Pheno && !healthy: title = "Feed unavailable"
 			case applicable == Swarm: title = "No active swarm"
 			case applicable == Alpha: title = "No active alpha"
 			}
