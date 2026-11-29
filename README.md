@@ -1,4 +1,4 @@
-# PokeMMO Companion v0.1.21 — security candidate
+# PokeMMO Companion v0.1.22 — security candidate
 
 Designed by Mr. Kinch. Unofficial Windows x64 desktop companion. The swarm tracker displays public Alphapedia reports for all five regions with reported despawn times. No accounts, chat logs, gameplay automation, game-memory reads, network interception, rendering hooks or injection.
 

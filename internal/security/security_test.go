@@ -11,13 +11,13 @@ import (
 )
 
 func TestFeedDestinations(t *testing.T) {
-	for _, s := range []string{FeedURL, "https://doc-abc-123-docs.googleusercontent.com/export/abc", "https://docs.googleusercontent.com/export/abc"} {
+	for _, s := range []string{FeedURL, "https://doc-abc-123-docs.googleusercontent.com/export/abc", "https://docs.googleusercontent.com/export/abc", "https://doc-0s-1k-docstext.googleusercontent.com/export/abc?token=sample"} {
 		u, _ := url.Parse(s)
 		if !AllowedFeed(u, false) {
 			t.Fatal(s)
 		}
 	}
-	for _, s := range []string{"http://docs.googleusercontent.com/export", "https://docs.google.com.evil.example/", "https://docs.googleusercontent.com.evil.example/", "https://doc-x.docs.googleusercontent.com/", "https://user@docs.googleusercontent.com/", "https://docs.googleusercontent.com:444/", "https://127.0.0.1/", "file:///etc/passwd", "https://docs.google.com/document/d/wrong/export?format=txt"} {
+	for _, s := range []string{"http://docs.googleusercontent.com/export", "https://docs.google.com.evil.example/", "https://docs.googleusercontent.com.evil.example/", "https://doc-x.docs.googleusercontent.com/", "https://doc-x-docstext.googleusercontent.com.evil.example/", "https://doc-x-docstext.googleusercontent.com:444/", "https://evil-docstext.googleusercontent.com/", "https://doc-x-docstext.googleusercontent.com./", "https://user@docs.googleusercontent.com/", "https://docs.googleusercontent.com:444/", "https://127.0.0.1/", "file:///etc/passwd", "https://docs.google.com/document/d/wrong/export?format=txt"} {
 		u, _ := url.Parse(s)
 		if AllowedFeed(u, false) {
 			t.Fatal(s)
@@ -76,5 +76,15 @@ func TestLogLimits(t *testing.T) {
 		if e != nil || len(b) > logLimit || strings.Contains(string(b), "Sample") || strings.Contains(string(b), "token") {
 			t.Fatal(f, e, len(b))
 		}
+	}
+}
+
+func TestDiagnosticHost(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"https://doc-0s-1k-docstext.googleusercontent.com/export?secret=private", "doc-0s-1k-docstext.googleusercontent.com"},
+		{"https://private.example/secret", "unapproved"},
+	} {
+		u, err := url.Parse(tc.raw)
+		if err != nil || diagnosticHost(u) != tc.want { t.Fatalf("unexpected diagnostic host: %v", err) }
 	}
 }

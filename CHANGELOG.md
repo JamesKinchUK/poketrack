@@ -1,3 +1,10 @@
+# v0.1.22 candidate
+
+- Recognise Google Docs text-export redirect hosts using a restricted hostname pattern; preserve HTTPS, certificate checks and response limits.
+- Log safe HTTP status and failure categories without response bodies or private URLs.
+- Match window-mode report wording to overlay mode.
+- Compact launcher disclaimer with requested wording.
+
 # v0.1.21 security candidate
 
 - Fixed feed URL and restricted HTTPS redirect hosts; bounded headers, response bytes, record count and timeouts.

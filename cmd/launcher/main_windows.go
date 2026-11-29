@@ -248,9 +248,9 @@ func initUI() {
 	}
 	launchY = y + 16
 	startButton = themedButton("Launch PokeMMO + Add-ons", 20, launchY, 500, 39, idLaunch)
-	themedLabel("Companion v0.1.21 | Settings saved locally", 20, launchY+53, 500, 23, muted, normalFont, false)
+	themedLabel("Companion v0.1.22 | Settings saved locally", 20, launchY+53, 500, 23, muted, normalFont, false)
 	themedLabel("Designed by Mr. Kinch", 20, launchY+76, 500, 22, muted, normalFont, false)
-	themedLabel("Unofficial; not approved by PokeMMO. Stop using immediately if a client tampering warning appears.", 20, launchY+100, 500, 44, muted, normalFont, false)
+	themedLabel("Not endorsed by PokeMMO. Stop using if a client tampering warning appears.", 20, launchY+98, 500, 34, muted, normalFont, false)
 	win.Text(gameInput, settings.GamePath)
 	validatePaths()
 	validateRenderer()
@@ -595,7 +595,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "launcher.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("PokeMMO Companion v0.1.21 started")
+	log.Print("PokeMMO Companion v0.1.22 started")
 	settings = config.Load()
 	if settings.GamePath == "" {
 		settings.GamePath = probeGamePath()
@@ -610,12 +610,12 @@ func main() {
 		return
 	}
 	const style = win.WS_OVERLAPPED | win.WS_CAPTION | win.WS_SYSMENU | win.WS_MINIMIZEBOX
-	r := win.Rect{Right: 540, Bottom: int32(479 + 36*len(addons) + 16 + 153)}
+	r := win.Rect{Right: 540, Bottom: int32(479 + 36*len(addons) + 16 + 139)}
 	if v, _, _ := win.User32.NewProc("AdjustWindowRectEx").Call(uintptr(unsafe.Pointer(&r)), style, 0, 0); v == 0 {
 		r.Right += 20
 		r.Bottom += 45
 	}
-	hwnd = win.Create("PokeMMOCompanionLauncher", "PokeMMO Companion — v0.1.21", 0, style, 180, 100, r.Right-r.Left, r.Bottom-r.Top, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionLauncher", "PokeMMO Companion — v0.1.22", 0, style, 180, 100, r.Right-r.Left, r.Bottom-r.Top, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create launcher window.")
 		return
