@@ -42,7 +42,20 @@ jobs:
         with:
           go-version: '1.27.4'
           cache: false
-      - run: python3 scripts/build.py
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        if: github.event.repository.private == true
+        with:
+          repository: PokeAPI/sprites
+          ref: c0542f7c51215d9672439012838c99f520596cbd
+          path: .sprite-source
+          sparse-checkout: sprites/pokemon/versions/generation-v/black-white
+          persist-credentials: false
+      - name: Package private candidate with pinned sprite hashes
+        if: github.event.repository.private == true
+        run: python3 scripts/build.py --private-sprite-source .sprite-source
+      - name: Package public candidate without unapproved artwork
+        if: github.event.repository.private == false
+        run: python3 scripts/build.py
       - uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
         if: github.event.repository.private == false
         with:

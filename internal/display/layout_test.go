@@ -73,16 +73,16 @@ func TestResizableOverlay(t *testing.T) {
 }
 
 func TestDragBounds(t *testing.T) {
-	b := Box{100, 200, 350, 233}
+	b := Box{100, 200, 350, 278}
 	for _, tc := range []struct {
 		hit, dx, dy int32
 		want        Box
 	}{
-		{2, -50, 10, Box{50, 210, 350, 233}},
-		{17, 100, 70, Box{100, 200, 450, 303}},
-		{13, 400, 400, Box{150, 205, 300, 228}},
-		{10, -100, 0, Box{0, 200, 450, 233}},
-		{11, -350, 0, Box{100, 200, 300, 233}},
+		{2, -50, 10, Box{50, 210, 350, 278}},
+		{17, 100, 70, Box{100, 200, 450, 348}},
+		{13, 400, 400, Box{120, 225, 330, 253}},
+		{10, -100, 0, Box{0, 200, 450, 278}},
+		{11, -350, 0, Box{100, 200, 330, 278}},
 		{15, 0, 2000, Box{100, 200, 350, 1000}},
 	} {
 		if got := DragBounds(b, tc.hit, tc.dx, tc.dy); got != tc.want {
@@ -137,4 +137,12 @@ func TestSpriteRow(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestOverlayDefaultSpacing(t *testing.T) {
+	l := ForMode("overlay")
+	if l.Width != 400 || l.Height != 278 { t.Fatal(l) }
+	r, sp := l.SpriteRow(0)
+	if r.Pokemon.W < 180 || r.Pokemon.X+r.Pokemon.W > r.Detail.X || sp.X+sp.W >= r.Pokemon.X { t.Fatal(r, sp) }
+	if l.RowHeight-r.Pokemon.H-r.Location.H < 6 { t.Fatal("insufficient vertical padding") }
 }

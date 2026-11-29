@@ -136,7 +136,7 @@ func refresh() {
 		}
 		r := matches[0]
 		setRowSprite(row.sprite, r.Pokemon)
-		layoutRowSprite(i, true)
+		layoutRowSprite(i, spriteReady(row.sprite))
 		name := r.Pokemon
 		if len(matches) > 1 {
 			name += fmt.Sprintf(" (+%d more)", len(matches)-1)
@@ -193,7 +193,7 @@ func pollFeed() {
 		var reports []swarmfeed.Report
 		failure := "request creation"
 		if err == nil {
-			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.22 (community swarm reader)")
+			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.23 (community swarm reader)")
 			req.Header.Set("Accept", "text/plain, application/json, */*")
 			req.Header.Set("Cache-Control", "no-cache")
 			req.Header.Set("Pragma", "no-cache")
@@ -290,6 +290,7 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			return style.brush
 		}
 	case WM_SPRITE_UPDATED:
+		refresh()
 		for _, r := range rows {
 			invalidateRect.Call(r.sprite, 0, 0)
 		}
@@ -405,7 +406,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "swarm.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("Swarm Tracker v0.1.22 startup")
+	log.Print("Swarm Tracker v0.1.23 startup")
 	settings = config.Load()
 	log.Printf("displaying all five regions; display mode=%s", settings.SwarmMode)
 	feed = readFeed()
@@ -447,7 +448,7 @@ func main() {
 		win.Error("Could not register swarm window.")
 		return
 	}
-	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.22", exStyle, style, x, y, width, height, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.23", exStyle, style, x, y, width, height, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create swarm overlay.")
 		return
@@ -469,5 +470,5 @@ func main() {
 			deleteObject.Call(obj)
 		}
 	}
-	log.Print("Swarm Tracker v0.1.22 window closed normally")
+	log.Print("Swarm Tracker v0.1.23 window closed normally")
 }

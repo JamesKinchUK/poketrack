@@ -44,6 +44,10 @@ func Load() Settings {
 	if s.SwarmMode != "window" && s.SwarmMode != "overlay" {
 		s.SwarmMode = "overlay"
 	}
+	// Migrate only the old exact default; retain other saved sizes within safe minima.
+	if s.OverlayWidth == 350 && s.OverlayHeight == 233 {
+		s.OverlayWidth, s.OverlayHeight = display.DefaultOverlayW, display.DefaultOverlayH
+	}
 	s.OverlayWidth, s.OverlayHeight = display.OverlaySize(s.OverlayWidth, s.OverlayHeight)
 	if s.SwarmOpacity < hotkey.MinOpacity || s.SwarmOpacity > hotkey.MaxOpacity {
 		s.SwarmOpacity = hotkey.DefaultOpacity

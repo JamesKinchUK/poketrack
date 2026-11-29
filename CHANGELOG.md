@@ -1,3 +1,9 @@
+# v0.1.23 candidate
+
+- More spacious 400 x 278 default overlay; minimum 330 x 253, old default migrated; other saved geometry retained within safe bounds.
+- Reserve sprite column only when a verified sprite is available.
+- Private candidates use revision-pinned Black & White PNGs with SHA-256 checks before decoding, strict download limits, no redirects, and session-only cache; no artwork bundled. Public candidates remain sprite-download disabled pending rights review.
+
 # v0.1.22 candidate
 
 - Recognise Google Docs text-export redirect hosts using a restricted hostname pattern; preserve HTTPS, certificate checks and response limits.

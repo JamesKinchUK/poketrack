@@ -201,7 +201,7 @@ func applyLayout() {
 	}
 	for i, row := range rows {
 		b := l.Row(i)
-		if spriteNames[row.sprite] != "" {
+		if activeSpriteRows[i] {
 			var sp display.Box
 			b, sp = l.SpriteRow(i)
 			move(row.sprite, sp, 0)

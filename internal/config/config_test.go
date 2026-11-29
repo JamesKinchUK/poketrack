@@ -85,7 +85,7 @@ func TestSwarmPreferences(t *testing.T) {
 func TestOverlayGeometry(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	s := Load()
-	if s.OverlayWidth != 350 || s.OverlayHeight != 233 {
+	if s.OverlayWidth != 400 || s.OverlayHeight != 278 {
 		t.Fatal(s)
 	}
 	s.OverlayX = -500
@@ -99,4 +99,13 @@ func TestOverlayGeometry(t *testing.T) {
 	if r.OverlayX != s.OverlayX || r.OverlayY != s.OverlayY || r.OverlayWidth != 425 || r.OverlayHeight != 290 {
 		t.Fatal(r)
 	}
+}
+
+func TestMigrateOldDefaultGeometry(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	s := Load()
+	s.OverlayWidth, s.OverlayHeight = 350, 233
+	if err := Save(s); err != nil { t.Fatal(err) }
+	s = Load()
+	if s.OverlayWidth != 400 || s.OverlayHeight != 278 { t.Fatal(s) }
 }

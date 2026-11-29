@@ -8,17 +8,19 @@ type Layout struct {
 }
 type RowBoxes struct{ Region, Pokemon, Location, Detail Box }
 
-const MinOverlayW int32 = 300
-const MinOverlayH int32 = 228
+const DefaultOverlayW int32 = 400
+const DefaultOverlayH int32 = 278
+const MinOverlayW int32 = 330
+const MinOverlayH int32 = 253
 const MaxOverlayW int32 = 1600
 const MaxOverlayH int32 = 1000
 
 func OverlaySize(w, h int32) (int32, int32) {
 	if w == 0 {
-		w = 350
+		w = DefaultOverlayW
 	}
 	if h == 0 {
-		h = 233
+		h = DefaultOverlayH
 	}
 	return max(MinOverlayW, min(MaxOverlayW, w)), max(MinOverlayH, min(MaxOverlayH, h))
 }
@@ -29,7 +31,7 @@ func ForSize(mode string, w, h int32) Layout {
 	}
 	w, h = OverlaySize(w, h)
 	step := (h - 58) / 5
-	return Layout{Width: w, Height: h, Top: 32, Step: step, RowHeight: step - 2, ButtonX: w - 34, Header: Box{10, 5, w - 50, 24}, Button: Box{w - 34, 6, 22, 20}, Footer: Box{10, h - 24, w - 20, 20}, Compact: true}
+	return Layout{Width: w, Height: h, Top: 32, Step: step, RowHeight: step - 3, ButtonX: w - 34, Header: Box{10, 5, w - 50, 24}, Button: Box{w - 34, 6, 22, 20}, Footer: Box{10, h - 24, w - 20, 20}, Compact: true}
 }
 
 // Resize hit test values match Win32 HTLEFT through HTBOTTOMRIGHT.
@@ -65,19 +67,19 @@ func ResizeHit(x, y, w, h int32) int32 {
 
 func ForMode(mode string) Layout {
 	if mode == "overlay" {
-		return ForSize(mode, 350, 233)
+		return ForSize(mode, DefaultOverlayW, DefaultOverlayH)
 	}
 	return Layout{Width: 520, Height: 517, Top: 62, Step: 82, RowHeight: 78, ButtonX: 477, Header: Box{14, 7, 320, 29}, Subtitle: Box{15, 34, 490, 24}, Button: Box{477, 9, 22, 20}, Footer: Box{15, 482, 490, 24}}
 }
 func (l Layout) Row(i int) RowBoxes {
 	y := l.Top + int32(i)*l.Step
 	if l.Compact {
-		line := int32(16)
-		if l.RowHeight < 33 {
-			line = 15
+		line := int32(17)
+		if l.RowHeight < 38 {
+			line = 16
 		}
 		offset := (l.RowHeight - 2*line) / 2
-		return RowBoxes{Box{10, y + offset, 65, line}, Box{79, y + offset, l.Width - 155, line}, Box{79, y + offset + line, l.Width - 90, line}, Box{l.Width - 71, y + offset, 65, line}}
+		return RowBoxes{Box{10, y + offset, 65, line}, Box{83, y + offset, l.Width - 164, line}, Box{83, y + offset + line, l.Width - 95, line}, Box{l.Width - 71, y + offset, 65, line}}
 	}
 	return RowBoxes{Box{18, y + 8, 92, 24}, Box{120, y + 4, 386, 24}, Box{120, y + 28, 386, 21}, Box{120, y + 49, 386, 27}}
 }
@@ -174,11 +176,11 @@ func (l Layout) SpriteRow(i int) (RowBoxes, Box) {
 	b := l.Row(i)
 	size := int32(48)
 	if l.Compact {
-		size = min(30, l.RowHeight-2)
+		size = min(32, l.RowHeight-4)
 	}
 	y := l.Top + int32(i)*l.Step + (l.RowHeight-size)/2
 	sp := Box{b.Pokemon.X, y, size, size}
-	shift := size + 5
+	shift := size + 7
 	b.Pokemon.X += shift
 	b.Pokemon.W -= shift
 	b.Location.X += shift

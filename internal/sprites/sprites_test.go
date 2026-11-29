@@ -7,8 +7,10 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -48,4 +50,16 @@ func TestLocalSprites(t *testing.T) {
 	if _, e = Load(dir, "Metagross"); e == nil {
 		t.Fatal("tamper accepted")
 	}
+}
+
+func TestRemoteSpriteGuards(t *testing.T) {
+	if noSpriteRedirect(&http.Request{}, nil) == nil { t.Fatal("redirect accepted") }
+	old := RemoteSprites
+	defer func() { RemoteSprites = old }()
+	RemoteSprites = ""
+	if _, err := Fetch("Metagross"); err == nil { t.Fatal("remote fetch enabled by default") }
+	RemoteSprites = "true"
+	if _, err := Fetch("https://evil.example/"); err == nil { t.Fatal("invalid species accepted") }
+	if _, err := verifiedDecode([]byte("not an image"), strings.Repeat("0",64)); err == nil { t.Fatal("hash mismatch accepted") }
+	if _, err := verifiedDecode(make([]byte,maxSpriteBytes+1), ""); err == nil { t.Fatal("oversized accepted") }
 }

@@ -7,6 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
+	"io"
+	"net/http"
+	"time"
 	"image/png"
 	"path/filepath"
 	"pokemmo-companion/internal/security"
@@ -66,33 +69,83 @@ func decode(b []byte) (image.Image, error) {
 	return png.Decode(bytes.NewReader(b))
 }
 
-// TrustedSprites is set at build time from a reviewed local pack, never from a network or mutable manifest.
+// TrustedSprites is set at build time from a pinned source or reviewed local pack, never from a runtime mutable manifest.
 var TrustedSprites string
 
-func Load(dir, name string) (image.Image, error) {
+// RemoteSprites is enabled only by the private candidate build.
+var RemoteSprites string
+const SourceRevision = "c0542f7c51215d9672439012838c99f520596cbd"
+const sourceURL = "https://raw.githubusercontent.com/PokeAPI/sprites/" + SourceRevision + "/sprites/pokemon/versions/generation-v/black-white/"
+const maxSpriteBytes = 512 << 10
+
+func expectedSprite(name string) (string, string, error) {
 	id := species.ID(name)
-	if id == 0 {
-		return nil, fmt.Errorf("unknown species")
+	if id < 1 || id > 649 {
+		return "", "", fmt.Errorf("unknown species")
 	}
 	var hashes map[string]string
 	if json.Unmarshal([]byte(TrustedSprites), &hashes) != nil {
-		return nil, fmt.Errorf("no verified local sprite pack")
+		return "", "", fmt.Errorf("no verified sprite manifest")
 	}
 	key := strconv.Itoa(id)
 	want := hashes[key]
 	if len(want) != 64 {
-		return nil, fmt.Errorf("no verified sprite")
+		return "", "", fmt.Errorf("no verified sprite")
 	}
-	p := filepath.Join(dir, key+".png")
-	b, e := security.ReadBounded(p, 512<<10)
-	if e != nil {
-		return nil, e
+	return key, want, nil
+}
+func verifiedDecode(b []byte, want string) (image.Image, error) {
+	if len(b) > maxSpriteBytes {
+		return nil, fmt.Errorf("sprite too large")
 	}
 	sum := sha256.Sum256(b)
 	if hex.EncodeToString(sum[:]) != want {
 		return nil, fmt.Errorf("sprite integrity check failed")
 	}
 	return decode(b)
+}
+func Load(dir, name string) (image.Image, error) {
+	key, want, err := expectedSprite(name)
+	if err != nil { return nil, err }
+	b, err := security.ReadBounded(filepath.Join(dir, key+".png"), maxSpriteBytes)
+	if err != nil { return nil, err }
+	return verifiedDecode(b, want)
+}
+
+func noSpriteRedirect(_ *http.Request, _ []*http.Request) error {
+	return fmt.Errorf("sprite redirect rejected")
+}
+var spriteClient = &http.Client{
+	Timeout: 15 * time.Second,
+	Transport: &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		MaxResponseHeaderBytes: 64 << 10,
+		ResponseHeaderTimeout: 10 * time.Second,
+		IdleConnTimeout: 30 * time.Second,
+		MaxConnsPerHost: 4,
+	},
+	CheckRedirect: noSpriteRedirect,
+}
+// Fetch only requests a fixed, revision-pinned PNG by local species ID.
+// The bytes must match the build-bound SHA-256 before any PNG decoding.
+func Fetch(name string) (image.Image, error) {
+	if RemoteSprites != "true" {
+		return nil, fmt.Errorf("remote sprites disabled")
+	}
+	key, want, err := expectedSprite(name)
+	if err != nil { return nil, err }
+	req, err := http.NewRequest(http.MethodGet, sourceURL+key+".png", nil)
+	if err != nil { return nil, fmt.Errorf("sprite request creation failed") }
+	req.Header.Set("Accept", "image/png")
+	resp, err := spriteClient.Do(req)
+	if err != nil { return nil, fmt.Errorf("sprite network request failed") }
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("sprite HTTP status %d", resp.StatusCode)
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxSpriteBytes+1))
+	if err != nil { return nil, fmt.Errorf("sprite response read failed") }
+	return verifiedDecode(b, want)
 }
 func Crop(img image.Image) image.Rectangle {
 	r := img.Bounds()

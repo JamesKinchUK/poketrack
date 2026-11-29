@@ -76,6 +76,12 @@ func drawImage(dc uintptr, img image.Image, r win.Rect, bg uintptr, crop bool) {
 	bmi := bitmapHeader{Size: 40, Width: int32(w), Height: -int32(h), Planes: 1, BitCount: 32}
 	stretchDIB.Call(dc, uintptr(r.Left), uintptr(r.Top), uintptr(w), uintptr(h), 0, 0, uintptr(w), uintptr(h), uintptr(unsafe.Pointer(&pixels[0])), uintptr(unsafe.Pointer(&bmi)), 0, 0x00CC0020)
 }
+func spriteReady(h uintptr) bool {
+	spriteMu.Lock()
+	defer spriteMu.Unlock()
+	return spriteImages[spriteNames[h]] != nil
+}
+
 func setRowSprite(h uintptr, name string) {
 	key := sprites.Key(name)
 	if spriteNames[h] != key {
@@ -95,6 +101,9 @@ func setRowSprite(h uintptr, name string) {
 	go func() {
 		me, _ := os.Executable()
 		img, e := sprites.Load(filepath.Join(filepath.Dir(me), "sprites"), name)
+		if e != nil && sprites.RemoteSprites == "true" {
+			img, e = sprites.Fetch(name)
+		}
 		spriteMu.Lock()
 		delete(spritePending, key)
 		if e == nil {
