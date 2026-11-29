@@ -1,0 +1,332 @@
+[
+  {
+    "id": 2000000010258,
+    "topic": "swarmpings",
+    "pokemon": "Skorupi",
+    "region": "Unova",
+    "location": "Desert Resort",
+    "timestamp": "2026-11-24 06:03:14.051035",
+    "originalJson": {
+      "despawnTimestamp": 1795501694
+    }
+  },
+  {
+    "id": 2000000010259,
+    "topic": "swarmpings",
+    "pokemon": "Pineco",
+    "region": "Sinnoh",
+    "location": "Route 207",
+    "timestamp": "2026-11-24 06:24:39.714664",
+    "originalJson": {
+      "despawnTimestamp": 1795502979
+    }
+  },
+  {
+    "id": 2000000010260,
+    "topic": "swarmpings",
+    "pokemon": "Skarmory",
+    "region": "Johto",
+    "location": "Route 26",
+    "timestamp": "2026-11-24 06:48:56.539154",
+    "originalJson": {
+      "despawnTimestamp": 1795504436
+    }
+  },
+  {
+    "id": 2000000010261,
+    "topic": "swarmpings",
+    "pokemon": "Nosepass",
+    "region": "Hoenn",
+    "location": "Granite Cave",
+    "timestamp": "2026-11-24 07:54:55.531020",
+    "originalJson": {
+      "despawnTimestamp": 1795508395
+    }
+  },
+  {
+    "id": 2000000010262,
+    "topic": "swarmpings",
+    "pokemon": "Bulbasaur",
+    "region": "Kanto",
+    "location": "Viridian Forest",
+    "timestamp": "2026-11-24 08:07:06.835386",
+    "originalJson": {
+      "despawnTimestamp": 1795509126
+    }
+  },
+  {
+    "id": 1000000005102,
+    "topic": "alphapings",
+    "pokemon": "Ditto",
+    "region": "Johto",
+    "location": "Tohjo Falls",
+    "timestamp": "2026-11-24 10:02:13.477287",
+    "originalJson": {
+      "despawnTimestamp": 1795519033
+    }
+  },
+  {
+    "id": 2000000010263,
+    "topic": "swarmpings",
+    "pokemon": "Cherubi",
+    "region": "Unova",
+    "location": "Route 16",
+    "timestamp": "2026-11-24 10:17:36.453669",
+    "originalJson": {
+      "despawnTimestamp": 1795516956
+    }
+  },
+  {
+    "id": 2000000010264,
+    "topic": "swarmpings",
+    "pokemon": "Castform",
+    "region": "Hoenn",
+    "location": "Aqua Hideout",
+    "timestamp": "2026-11-24 10:35:20.412936",
+    "originalJson": {
+      "despawnTimestamp": 1795518020
+    }
+  },
+  {
+    "id": 2000000010265,
+    "topic": "swarmpings",
+    "pokemon": "Plusle",
+    "region": "Kanto",
+    "location": "Route 2",
+    "timestamp": "2026-11-24 10:36:27.769897",
+    "originalJson": {
+      "despawnTimestamp": 1795518087
+    }
+  },
+  {
+    "id": 2000000010266,
+    "topic": "swarmpings",
+    "pokemon": "Infernape",
+    "region": "Sinnoh",
+    "location": "Route 221",
+    "timestamp": "2026-11-24 12:25:08.857029",
+    "originalJson": {
+      "despawnTimestamp": 1795524608
+    }
+  },
+  {
+    "id": 2000000010267,
+    "topic": "swarmpings",
+    "pokemon": "Minun",
+    "region": "Unova",
+    "location": "Route 6",
+    "timestamp": "2026-11-24 13:16:54.154226",
+    "originalJson": {
+      "despawnTimestamp": 1795527714
+    }
+  },
+  {
+    "id": 2000000010268,
+    "topic": "swarmpings",
+    "pokemon": "Metang",
+    "region": "Johto",
+    "location": "Ice Path",
+    "timestamp": "2026-11-24 13:26:47.971542",
+    "originalJson": {
+      "despawnTimestamp": 1795528307
+    }
+  },
+  {
+    "id": 2000000010269,
+    "topic": "swarmpings",
+    "pokemon": "Nosepass",
+    "region": "Hoenn",
+    "location": "Granite Cave",
+    "timestamp": "2026-11-24 13:57:27.173177",
+    "originalJson": {
+      "despawnTimestamp": 1795530147
+    }
+  },
+  {
+    "id": 2000000010270,
+    "topic": "swarmpings",
+    "pokemon": "Rotom",
+    "region": "Sinnoh",
+    "location": "Old Chateau",
+    "timestamp": "2026-11-24 14:15:45.537389",
+    "originalJson": {
+      "despawnTimestamp": 1795530945
+    }
+  },
+  {
+    "id": 2000000010271,
+    "topic": "swarmpings",
+    "pokemon": "Dragonair",
+    "region": "Unova",
+    "location": "Dragonspiral Tower",
+    "timestamp": "2026-11-24 14:47:45.001354",
+    "originalJson": {
+      "despawnTimestamp": 1795532445
+    }
+  },
+  {
+    "id": 2000000010272,
+    "topic": "swarmpings",
+    "pokemon": "Vaporeon",
+    "region": "Hoenn",
+    "location": "Route 134",
+    "timestamp": "2026-11-24 16:26:39.656957",
+    "originalJson": {
+      "despawnTimestamp": 1795539099
+    }
+  },
+  {
+    "id": 1000000005103,
+    "topic": "alphapings",
+    "pokemon": "Patrat",
+    "region": "Unova",
+    "location": "Route 3",
+    "timestamp": "2026-11-24 16:36:24.253337",
+    "originalJson": {
+      "despawnTimestamp": 1795542684
+    }
+  },
+  {
+    "id": 2000000010273,
+    "topic": "swarmpings",
+    "pokemon": "Miltank",
+    "region": "Johto",
+    "location": "Route 39",
+    "timestamp": "2026-11-24 16:49:11.119909",
+    "originalJson": {
+      "despawnTimestamp": 1795540451
+    }
+  },
+  {
+    "id": 2000000010274,
+    "topic": "swarmpings",
+    "pokemon": "Prinplup",
+    "region": "Sinnoh",
+    "location": "Route 220",
+    "timestamp": "2026-11-24 17:26:24.609815",
+    "originalJson": {
+      "despawnTimestamp": 1795542684
+    }
+  },
+  {
+    "id": 2000000010275,
+    "topic": "swarmpings",
+    "pokemon": "Mudkip",
+    "region": "Hoenn",
+    "location": "Route 104",
+    "timestamp": "2026-11-24 17:56:13.682240",
+    "originalJson": {
+      "despawnTimestamp": 1795544473
+    }
+  },
+  {
+    "id": 2000000010276,
+    "topic": "swarmpings",
+    "pokemon": "Minun",
+    "region": "Kanto",
+    "location": "Route 22",
+    "timestamp": "2026-11-24 18:50:24.814847",
+    "originalJson": {
+      "despawnTimestamp": 1795547724
+    }
+  },
+  {
+    "id": 2000000010277,
+    "topic": "swarmpings",
+    "pokemon": "Relicanth",
+    "region": "Kanto",
+    "location": "Tanoby Ruins",
+    "timestamp": "2026-11-24 20:04:09.411658",
+    "originalJson": {
+      "despawnTimestamp": 1795552149
+    }
+  },
+  {
+    "id": 2000000010278,
+    "topic": "swarmpings",
+    "pokemon": "Exeggcute",
+    "region": "Johto",
+    "location": "Route 30",
+    "timestamp": "2026-11-24 20:05:38.262147",
+    "originalJson": {
+      "despawnTimestamp": 1795552238
+    }
+  },
+  {
+    "id": 2000000010279,
+    "topic": "swarmpings",
+    "pokemon": "Burmy",
+    "region": "Sinnoh",
+    "location": "Route 202",
+    "timestamp": "2026-11-24 20:06:25.887162",
+    "originalJson": {
+      "despawnTimestamp": 1795552285
+    }
+  },
+  {
+    "id": 2000000010280,
+    "topic": "swarmpings",
+    "pokemon": "Togekiss",
+    "region": "Hoenn",
+    "location": "Sky Pillar",
+    "timestamp": "2026-11-24 20:51:29.398856",
+    "originalJson": {
+      "despawnTimestamp": 1795554989
+    }
+  },
+  {
+    "id": 2000000010281,
+    "topic": "swarmpings",
+    "pokemon": "Lumineon",
+    "region": "Unova",
+    "location": "Route 17",
+    "timestamp": "2026-11-24 21:22:02.923943",
+    "originalJson": {
+      "despawnTimestamp": 1795556822
+    }
+  },
+  {
+    "id": 1000000005104,
+    "topic": "alphapings",
+    "pokemon": "Victreebel",
+    "region": "Johto",
+    "location": "Route 36",
+    "timestamp": "2026-11-24 21:28:08.297148",
+    "originalJson": {
+      "despawnTimestamp": 1795560188
+    }
+  },
+  {
+    "id": 2000000010282,
+    "topic": "swarmpings",
+    "pokemon": "Farfetch'd",
+    "region": "Sinnoh",
+    "location": "Route 209",
+    "timestamp": "2026-11-24 22:40:20.672552",
+    "originalJson": {
+      "despawnTimestamp": 1795561520
+    }
+  },
+  {
+    "id": 2000000010283,
+    "topic": "swarmpings",
+    "pokemon": "Mudkip",
+    "region": "Hoenn",
+    "location": "Route 104",
+    "timestamp": "2026-11-24 22:44:19.140749",
+    "originalJson": {
+      "despawnTimestamp": 1795561759
+    }
+  },
+  {
+    "id": 2000000010284,
+    "topic": "swarmpings",
+    "pokemon": "Metagross",
+    "region": "Unova",
+    "location": "Giant Chasm",
+    "timestamp": "2026-11-24 22:45:40.345258",
+    "originalJson": {
+      "despawnTimestamp": 1795561840
+    }
+  }
+]

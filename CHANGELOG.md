@@ -1,0 +1,10 @@
+# v0.1.21 security candidate
+
+- Fixed feed URL and restricted HTTPS redirect hosts; bounded headers, response bytes, record count and timeouts.
+- English Gen I–V species allowlist, restricted region/location text, expiry and time validation; defensive Win32 UTF-16 conversion.
+- Removed online sprite lookup, image downloads and old cache reads; optional reviewed offline sprite pack with build-bound hashes. No bundled art.
+- Build-bound add-on allowlist and executable SHA-256 validation, including protected Windows handle during launch. No arbitrary third-party modules.
+- System-directory DLL and PowerShell paths; reject linked and remote game/config paths, add config identity recheck, bounded settings and temporary-file replacement.
+- Redacted capped rotating logs and bounded local diagnostics; PokeMMO disclaimer in launcher.
+- Prepared pinned GitHub Actions test/build workflow, checksums and public-repository build attestations. No auto-publication or signing.
+- Preserved existing UI, settings, automatic shutdown, ANGLE and optional true borderless logic except for explicit security changes above.

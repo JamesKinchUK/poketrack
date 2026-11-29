@@ -1,0 +1,457 @@
+//go:build windows
+
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"pokemmo-companion/internal/config"
+	"pokemmo-companion/internal/display"
+	"pokemmo-companion/internal/security"
+	"pokemmo-companion/internal/swarmfeed"
+	"pokemmo-companion/internal/win"
+	"runtime"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+const (
+	WM_REPORT_UPDATED = win.WM_APP + 31
+)
+
+var regions = []string{"Kanto", "Johto", "Hoenn", "Sinnoh", "Unova"}
+var (
+	hwnd, feedStatusLabel, modeButton, headerLabel, subtitleLabel            uintptr
+	rows                                                                     [5]regionRow
+	labels                                                                   = map[uintptr]labelStyle{}
+	lastText                                                                 = map[uintptr]string{}
+	backgroundBrush, rowBrush, normalFont, boldFont, headerFont, compactFont uintptr
+	settings                                                                 config.Settings
+	feed                                                                     FeedSettings
+	mx                                                                       sync.RWMutex
+	remoteReports                                                            []swarmfeed.Report
+	feedState                                                                string = "Live swarms: connecting..."
+	started                                                                  bool
+	feedLoaded                                                               bool
+	feedHealthy                                                              bool
+)
+
+type FeedSettings struct {
+	URL         string `json:"url"`
+	PollSeconds int    `json:"poll_seconds"`
+	Enabled     bool   `json:"enabled"`
+}
+
+var privateDiagnostic string
+
+func readFeed() FeedSettings {
+	return FeedSettings{URL: security.FeedURL, PollSeconds: 60, Enabled: privateDiagnostic != "true"}
+}
+
+type regionRow struct{ region, pokemon, location, detail, sprite uintptr }
+type labelStyle struct{ foreground, background, brush uintptr }
+
+const clientW int32 = 520
+const clientH int32 = 517
+const rowTop int32 = 62
+const rowHeight int32 = 78
+const rowStep int32 = 82
+
+var (
+	createBrush          = win.Gdi32.NewProc("CreateSolidBrush")
+	deleteObject         = win.Gdi32.NewProc("DeleteObject")
+	createFont           = win.Gdi32.NewProc("CreateFontW")
+	setTextColor         = win.Gdi32.NewProc("SetTextColor")
+	setBkColor           = win.Gdi32.NewProc("SetBkColor")
+	fillRect             = win.User32.NewProc("FillRect")
+	getClientRect        = win.User32.NewProc("GetClientRect")
+	adjustWindowRect     = win.User32.NewProc("AdjustWindowRectEx")
+	systemParametersInfo = win.User32.NewProc("SystemParametersInfoW")
+)
+
+func rgb(r, g, b uintptr) uintptr { return r | g<<8 | b<<16 }
+
+var bg = rgb(24, 29, 38)
+var cardBg = rgb(34, 42, 54)
+var bright = rgb(235, 241, 248)
+var muted = rgb(168, 184, 202)
+var accent = rgb(125, 207, 231)
+
+func font(height int32, weight uintptr) uintptr {
+	f, _, _ := createFont.Call(uintptr(height), 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(win.UTF16("Segoe UI"))))
+	return f
+}
+func label(h uintptr, value string, x, y, w, height int32, fg uintptr, card bool, f uintptr) uintptr {
+	// SS_NOPREFIX preserves ampersands in report text.
+	control := win.Control("STATIC", value, 0x80|0x4000, x, y, w, height, h, 0)
+	style := labelStyle{fg, bg, backgroundBrush}
+	if card {
+		style.background = cardBg
+		style.brush = rowBrush
+	}
+	labels[control] = style
+	lastText[control] = value
+	if f != 0 {
+		win.Send(control, win.WM_SETFONT, f, 1)
+	}
+	return control
+}
+func updateText(h uintptr, s string) {
+	if lastText[h] != s {
+		win.Text(h, s)
+		lastText[h] = s
+	}
+}
+func refresh() {
+	mx.RLock()
+	all := append([]swarmfeed.Report(nil), remoteReports...)
+	loaded, healthy := feedLoaded, feedHealthy
+	fs := feedState
+	mx.RUnlock()
+	now := time.Now()
+	for i, region := range regions {
+		row := rows[i]
+		matches := swarmfeed.ForRegion(all, region, now)
+		if len(matches) == 0 {
+			setRowSprite(row.sprite, "")
+			layoutRowSprite(i, false)
+			if loaded && healthy {
+				if settings.SwarmMode == "overlay" {
+					updateText(row.pokemon, "No active swarm")
+				} else {
+					updateText(row.pokemon, "No active swarm reported")
+				}
+				updateText(row.detail, "")
+			} else {
+				if settings.SwarmMode == "overlay" {
+					updateText(row.pokemon, "Feed unavailable")
+					updateText(row.detail, "")
+				} else {
+					updateText(row.pokemon, "Live feed unavailable")
+					updateText(row.detail, "Waiting for a successful check")
+				}
+			}
+			updateText(row.location, "—")
+			continue
+		}
+		r := matches[0]
+		setRowSprite(row.sprite, r.Pokemon)
+		layoutRowSprite(i, true)
+		name := r.Pokemon
+		if len(matches) > 1 {
+			name += fmt.Sprintf(" (+%d more)", len(matches)-1)
+		}
+		updateText(row.pokemon, name)
+		updateText(row.location, r.Location)
+		seconds := int((r.Expires.Sub(now) + time.Second - 1) / time.Second)
+		if seconds < 0 {
+			seconds = 0
+		}
+		detail := fmt.Sprintf("%02d:%02d remaining · reported", seconds/60, seconds%60)
+		if settings.SwarmMode == "overlay" {
+			detail = fmt.Sprintf("%02d:%02d", seconds/60, seconds%60)
+			if !healthy {
+				detail += "*"
+			}
+		} else if !healthy {
+			detail += " (offline)"
+		}
+
+		updateText(row.detail, detail)
+	}
+	updateText(feedStatusLabel, fs)
+}
+
+// Poll the same public export used by ShoutWiki, respecting report expiry.
+func pollFeed() {
+	if !feed.Enabled {
+		mx.Lock()
+		feedState = "Private diagnostic: live feed disabled"
+		mx.Unlock()
+		win.Post(hwnd, WM_REPORT_UPDATED, 0, 0)
+		return
+	}
+	client := security.FeedClient()
+	for {
+		req, err := http.NewRequest(http.MethodGet, feed.URL, nil)
+		var reports []swarmfeed.Report
+		if err == nil {
+			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.21 (community swarm reader)")
+			req.Header.Set("Accept", "text/plain, application/json, */*")
+			req.Header.Set("Cache-Control", "no-cache")
+			req.Header.Set("Pragma", "no-cache")
+			var resp *http.Response
+			resp, err = client.Do(req)
+			if err == nil {
+				if resp.StatusCode != http.StatusOK {
+					err = fmt.Errorf("HTTP %d", resp.StatusCode)
+				} else {
+					body, e := io.ReadAll(io.LimitReader(resp.Body, swarmfeed.MaxFeedBytes+1))
+					if e != nil {
+						err = e
+					} else if len(body) > swarmfeed.MaxFeedBytes {
+						err = fmt.Errorf("response too large")
+					} else {
+						reports, err = swarmfeed.ParseWiki(strings.NewReader(strings.TrimPrefix(string(body), "\ufeff")), time.Now())
+					}
+					log.Printf("Alphapedia response bytes=%d", len(body))
+				}
+				resp.Body.Close()
+			}
+		}
+		mx.Lock()
+		feedHealthy = err == nil
+		if err != nil {
+			log.Print("Alphapedia fetch failed (network or invalid response)")
+			feedState = "Alphapedia: check failed; retrying"
+		} else {
+			feedLoaded = true
+			remoteReports = reports
+			feedState = fmt.Sprintf("Alphapedia: %s · %d active", time.Now().Format("15:04:05"), len(reports))
+			log.Printf("Alphapedia active ordinary swarms: %d", len(reports))
+			for _, r := range reports {
+				log.Printf("region=%q pokemon=%q location=%q expiry=%s", r.Region, r.Pokemon, r.Location, r.Expires.UTC().Format(time.RFC3339))
+			}
+		}
+		mx.Unlock()
+		win.Post(hwnd, WM_REPORT_UPDATED, 0, 0)
+		time.Sleep(time.Duration(feed.PollSeconds) * time.Second)
+	}
+}
+func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
+	switch msg {
+	case win.WM_CREATE:
+		hwnd = h
+		backgroundBrush, _, _ = createBrush.Call(bg)
+		rowBrush, _, _ = createBrush.Call(cardBg)
+		normalFont = font(-14, 400)
+		boldFont = font(-16, 600)
+		headerFont = font(-21, 600)
+		compactFont = font(-13, 400)
+		headerLabel = label(h, "Swarm reports", 14, 7, 320, 29, bright, false, headerFont)
+		subtitleLabel = label(h, "All regions · Reported despawn times", 15, 34, 490, 24, muted, false, normalFont)
+		for i, region := range regions {
+			y := rowTop + int32(i)*rowStep
+			rows[i] = regionRow{
+				region:   label(h, region, 18, y+8, 92, 24, accent, true, boldFont),
+				pokemon:  label(h, "Waiting for reports…", 120, y+4, 386, 24, bright, true, boldFont),
+				location: label(h, "—", 120, y+28, 386, 21, bright, true, normalFont),
+				detail:   label(h, "", 120, y+49, 386, 27, muted, true, normalFont),
+				sprite:   win.Create("PokeMMOCompanionSpeciesSprite", "", 0, win.WS_CHILD, 0, 0, 1, 1, h, 0),
+			}
+		}
+		feedStatusLabel = label(h, "Connecting…", 15, 482, 490, 24, muted, false, normalFont)
+		modeButton = win.Control("BUTTON", "⚙", 0x0000000B|win.WS_TABSTOP, 365, 8, 140, 27, h, idMode)
+		applyLayout()
+		started = true
+		win.SetTimer.Call(h, 1, 1000, 0)
+		win.SetTimer.Call(h, 2, 250, 0)
+		refresh()
+		go pollFeed()
+		return 0
+	case 0x0014: // WM_ERASEBKGND: paint background and region cards.
+		var rect win.Rect
+		getClientRect.Call(h, uintptr(unsafe.Pointer(&rect)))
+		fillRect.Call(w, uintptr(unsafe.Pointer(&rect)), backgroundBrush)
+		for i := range regions {
+			layout := currentLayout()
+			y := layout.Top + int32(i)*layout.Step
+			rect = win.Rect{Left: 6, Top: y, Right: layout.Width - 6, Bottom: y + layout.RowHeight}
+			fillRect.Call(w, uintptr(unsafe.Pointer(&rect)), rowBrush)
+		}
+		return 1
+	case 0x0138: // WM_CTLCOLORSTATIC
+		if style, ok := labels[l]; ok {
+			setTextColor.Call(w, style.foreground)
+			setBkColor.Call(w, style.background)
+			return style.brush
+		}
+	case WM_SPRITE_UPDATED:
+		for _, r := range rows {
+			invalidateRect.Call(r.sprite, 0, 0)
+		}
+		return 0
+	case WM_REPORT_UPDATED:
+		refresh()
+		return 0
+	case win.WM_TIMER:
+		if w == 2 {
+			updateOverlayZOrder()
+		} else {
+			refresh()
+		}
+		return 0
+	case 0x0312: // WM_HOTKEY
+		handleShortcut(int(w))
+		return 0
+	case win.WM_COMMAND:
+		if int(win.GetLoWord(w)) == idMode {
+			openSettings()
+		}
+		return 0
+	case 0x002B: // WM_DRAWITEM: flat, dark cog instead of native white button.
+		if w == idMode && l != 0 {
+			drawGear(l)
+			return 1
+		}
+	case 0x0021: // WM_MOUSEACTIVATE: viewing/clicking the overlay must not steal game focus.
+		if settings.SwarmMode == "overlay" {
+			hit := win.GetLoWord(l)
+			if hit == 2 || (hit >= 10 && hit <= 17) {
+				// An intentional move/resize may activate for mouse capture.
+				return 1 // MA_ACTIVATE
+			}
+			return 3 // MA_NOACTIVATE (cog can still open its own settings window)
+		}
+	case 0x00A1: // WM_NCLBUTTONDOWN: manually move/resize the frameless popup.
+		if settings.SwarmMode == "overlay" && (w == 2 || (w >= 10 && w <= 17)) {
+			startDrag(int32(w))
+			return 0
+		}
+	case 0x0200: // WM_MOUSEMOVE (captured during drag)
+		if drag.active {
+			moveDrag()
+			return 0
+		}
+	case 0x0202, 0x0215, 0x001F: // button up, capture changed, cancel mode
+		if drag.active {
+			finishDrag()
+			return 0
+		}
+	case 0x0020: // WM_SETCURSOR
+		if settings.SwarmMode == "overlay" && setDragCursor(int32(win.GetLoWord(l))) {
+			return 1
+		}
+	case 0x0024: // WM_GETMINMAXINFO
+		if settings.SwarmMode == "overlay" && l != 0 {
+			info := (*[5]win.Point)(unsafe.Pointer(l))
+			info[3] = win.Point{X: display.MinOverlayW, Y: display.MinOverlayH}
+			info[4] = win.Point{X: display.MaxOverlayW, Y: display.MaxOverlayH}
+			return 0
+		}
+	case 0x0005: // WM_SIZE
+		if started && w != 1 {
+			applyLayout()
+			invalidateRect.Call(h, 0, 1)
+		}
+		return 0
+	case 0x0084: // WM_NCHITTEST: resize at edges or drag the header.
+		result := win.Default(h, msg, w, l)
+		if settings.SwarmMode == "overlay" {
+			r := win.GetRect(h)
+			x, y := int32(int16(win.GetLoWord(l)))-r.Left, int32(int16(win.GetHiWord(l)))-r.Top
+			if hit := display.ResizeHit(x, y, r.Right-r.Left, r.Bottom-r.Top); hit != 0 {
+				return uintptr(hit)
+			}
+			if x >= 0 && x < currentLayout().ButtonX-4 && y >= 0 && y < currentLayout().Top {
+				return 2
+			}
+		}
+		return result
+	case win.WM_EXITSIZEMOVE:
+		if started {
+			saveDisplaySettings()
+		}
+		return 0
+	case win.WM_CLOSE:
+		if settingsWindow != 0 {
+			cancelSettings()
+		}
+		if started {
+			saveDisplaySettings()
+		}
+		win.DestroyWindow.Call(h)
+		return 0
+	case win.WM_DESTROY:
+		unregisterShortcuts()
+		win.KillTimer.Call(h, 1)
+		win.KillTimer.Call(h, 2)
+		win.PostQuitMessage.Call(0)
+		return 0
+	}
+	return win.Default(h, msg, w, l)
+}
+func main() {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if config.Path() == "" {
+		win.Error("User settings directory unavailable.")
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(config.Path()), 0700)
+	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "swarm.log"))
+	defer logger.Close()
+	log.SetOutput(logger)
+	log.Print("Swarm Tracker v0.1.21 startup")
+	settings = config.Load()
+	log.Printf("displaying all five regions; display mode=%s", settings.SwarmMode)
+	feed = readFeed()
+	style, exStyle := displayStyles()
+	layout := preferredLayout()
+	rect := win.Rect{Right: layout.Width, Bottom: layout.Height}
+	if settings.SwarmMode != "overlay" {
+		if r, _, _ := adjustWindowRect.Call(uintptr(unsafe.Pointer(&rect)), uintptr(style), 0, uintptr(exStyle)); r == 0 {
+			rect.Right = layout.Width + 20
+			rect.Bottom = layout.Height + 45
+		}
+	}
+	width, height := rect.Right-rect.Left, rect.Bottom-rect.Top
+	var work win.Rect
+	savedRect := win.Rect{Left: settings.OverlayX, Top: settings.OverlayY, Right: settings.OverlayX + width, Bottom: settings.OverlayY + height}
+	if m, ok := win.MonitorBoundsForRect(savedRect); ok {
+		work = m.Work
+	} else if r, _, _ := systemParametersInfo.Call(0x0030, 0, uintptr(unsafe.Pointer(&work)), 0); r == 0 {
+		sw, _, _ := win.GetSystemMetrics.Call(0)
+		sh, _, _ := win.GetSystemMetrics.Call(1)
+		work.Right = int32(sw)
+		work.Bottom = int32(sh)
+	}
+	x, y := settings.OverlayX, settings.OverlayY
+	if x < work.Left || x+width > work.Right {
+		x = work.Right - width - 10
+	}
+	if x < work.Left {
+		x = work.Left
+	}
+	if y < work.Top || y+height > work.Bottom {
+		y = work.Bottom - height - 10
+	}
+	if y < work.Top {
+		y = work.Top
+	}
+	cb := syscall.NewCallback(wndProc)
+	if !win.RegisterClass("PokeMMOCompanionSwarm", cb) || !win.RegisterClass("PokeMMOCompanionSpeciesSprite", syscall.NewCallback(spriteProc)) {
+		win.Error("Could not register swarm window.")
+		return
+	}
+	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.21", exStyle, style, x, y, width, height, 0, 0)
+	if hwnd == 0 {
+		win.Error("Could not create swarm overlay.")
+		return
+	}
+	applyOpacity()
+	if err := registerShortcuts(settings.Shortcuts()); err != nil {
+		log.Printf("shortcut registration: %v", err)
+	}
+	if settings.SwarmMode == "overlay" {
+		win.ShowWindow.Call(hwnd, swShowNoActivate)
+		win.UpdateWindow.Call(hwnd)
+	} else {
+		win.Show(hwnd)
+	}
+	updateOverlayZOrder()
+	swarmMessageLoop()
+	for _, obj := range []uintptr{backgroundBrush, rowBrush, normalFont, boldFont, headerFont, compactFont} {
+		if obj != 0 {
+			deleteObject.Call(obj)
+		}
+	}
+	log.Print("Swarm Tracker v0.1.21 window closed normally")
+}
