@@ -11,7 +11,7 @@ import (
 
 const FeedURL = "https://docs.google.com/document/d/1r7-6-wBPoseczLfwVFd3UelNkTKCSQuaCZfSp1C8Sdw/export?format=txt"
 
-var exportHost = regexp.MustCompile(`^doc-[a-z0-9]+(?:-[a-z0-9]+)*-(docs|docstext)\.googleusercontent\.compackage security
+var exportHost = regexp.MustCompile(`^doc-[a-z0-9]+(-[a-z0-9]+)*-(docs|docstext)\.googleusercontent\.compackage security
 
 import (
 	"fmt"
