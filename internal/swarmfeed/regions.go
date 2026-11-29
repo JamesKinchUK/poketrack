@@ -13,7 +13,7 @@ func ForRegion(all []Report, region string, now time.Time) []Report {
 	out := []Report{}
 	seen := map[string]int{}
 	for _, r := range all {
-		if !strings.EqualFold(r.Region, region) || !r.Expires.After(now) {
+		if !strings.EqualFold(r.Region, region) || r.HistoryOnly || !r.Expires.After(now) {
 			continue
 		}
 		key := r.EventKind().String() + "\x00" + strings.ToLower(strings.TrimSpace(r.Name())) + "\x00" + strings.ToLower(strings.TrimSpace(r.Location))

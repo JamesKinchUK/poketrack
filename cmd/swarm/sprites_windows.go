@@ -13,6 +13,7 @@ import (
 	"pokemmo-companion/internal/sprites"
 	"pokemmo-companion/internal/win"
 	"sync"
+	"strings"
 	"time"
 	"unsafe"
 )
@@ -79,18 +80,22 @@ func drawImage(dc uintptr, img image.Image, r win.Rect, bg uintptr, crop bool) {
 func spriteReady(h uintptr) bool {
 	spriteMu.Lock()
 	defer spriteMu.Unlock()
-	return spriteImages[spriteNames[h]] != nil
+	for _, key := range strings.Split(spriteNames[h],"|") { if spriteImages[key]!=nil { return true } }
+	return false
 }
 
 func setRowSprite(h uintptr, name string) {
-	key := sprites.Key(name)
-	if spriteNames[h] != key {
-		spriteNames[h] = key
-		invalidateRect.Call(h, 0, 0)
-	}
-	if key == "" || sprites.TrustedSprites == "" {
-		return
-	}
+	names:=strings.Split(name,"|")
+	if len(names)>2 { return }
+	keys:=[]string{}
+	for _, n:=range names { if k:=sprites.Key(n);k!="" { keys=append(keys,k) } }
+	joined:=strings.Join(keys,"|")
+	if spriteNames[h]!=joined { spriteNames[h]=joined;invalidateRect.Call(h,0,0) }
+	for _,n:=range names { requestSprite(n) }
+}
+func requestSprite(name string) {
+	key:=sprites.Key(name)
+	if key=="" || sprites.TrustedSprites=="" { return }
 	spriteMu.Lock()
 	if spriteImages[key] != nil || spritePending[key] || time.Now().Before(spriteRetry[key]) {
 		spriteMu.Unlock()
@@ -129,9 +134,15 @@ func spriteProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		getClientRect.Call(h, uintptr(unsafe.Pointer(&r)))
 		fillRect.Call(dc, uintptr(unsafe.Pointer(&r)), rowBrush)
 		spriteMu.Lock()
-		img := spriteImages[spriteNames[h]]
+		imgs:=[]image.Image{}
+		for _,k:=range strings.Split(spriteNames[h],"|") { if im:=spriteImages[k];im!=nil { imgs=append(imgs,im) } }
 		spriteMu.Unlock()
-		drawImage(dc, img, r, cardBg, true)
+		for i,img:=range imgs {
+			part:=r
+			part.Left=r.Left+int32(i)*(r.Right-r.Left)/int32(len(imgs))
+			part.Right=r.Left+int32(i+1)*(r.Right-r.Left)/int32(len(imgs))
+			drawImage(dc,img,part,cardBg,true)
+		}
 		win.User32.NewProc("EndPaint").Call(h, uintptr(unsafe.Pointer(&p)))
 		return 0
 	}

@@ -172,15 +172,17 @@ func PanelPosition(a Box, w, h int32, work Box) (int32, int32) {
 }
 
 // Sprite placement is only reserved for rows with an active report.
-func (l Layout) SpriteRow(i int) (RowBoxes, Box) {
+func (l Layout) SpriteRow(i int) (RowBoxes, Box) { return l.SpriteRowCount(i,1) }
+func (l Layout) SpriteRowCount(i,count int) (RowBoxes,Box) {
 	b := l.Row(i)
 	size := int32(48)
 	if l.Compact {
 		size = min(32, l.RowHeight-4)
 	}
 	y := l.Top + int32(i)*l.Step + (l.RowHeight-size)/2
-	sp := Box{b.Pokemon.X, y, size, size}
-	shift := size + 7
+	w:=size*int32(min(2,max(1,count)))
+	sp := Box{b.Pokemon.X, y, w, size}
+	shift := w + 7
 	b.Pokemon.X += shift
 	b.Pokemon.W -= shift
 	b.Location.X += shift

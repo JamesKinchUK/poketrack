@@ -13,6 +13,8 @@ import (
 // Report represents a COMMUNITY report, not a verified in-game client event.
 type Report struct {
 	Kind Kind `json:"-"`
+	SpriteNames string `json:"-"`
+	HistoryOnly bool `json:"-"`
 	Phenomenon string `json:"-"`
 	Pokemon   string    `json:"pokemon"`
 	Location  string    `json:"location"`

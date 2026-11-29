@@ -248,7 +248,7 @@ func initUI() {
 	}
 	launchY = y + 16
 	startButton = themedButton("Launch PokeMMO + Add-ons", 20, launchY, 500, 39, idLaunch)
-	themedLabel("Companion v0.1.24 | Settings saved locally", 20, launchY+53, 500, 23, muted, normalFont, false)
+	themedLabel("Companion v0.1.25 | Settings saved locally", 20, launchY+53, 500, 23, muted, normalFont, false)
 	themedLabel("Designed by Mr. Kinch", 20, launchY+76, 500, 22, muted, normalFont, false)
 	themedLabel("Not endorsed by PokeMMO. Stop using if a client tampering warning appears.", 20, launchY+98, 500, 34, muted, normalFont, false)
 	win.Text(gameInput, settings.GamePath)
@@ -595,7 +595,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "launcher.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("PokeMMO Companion v0.1.24 started")
+	log.Print("PokeMMO Companion v0.1.25 started")
 	settings = config.Load()
 	if settings.GamePath == "" {
 		settings.GamePath = probeGamePath()
@@ -615,7 +615,7 @@ func main() {
 		r.Right += 20
 		r.Bottom += 45
 	}
-	hwnd = win.Create("PokeMMOCompanionLauncher", "PokeMMO Companion — v0.1.24", 0, style, 180, 100, r.Right-r.Left, r.Bottom-r.Top, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionLauncher", "PokeMMO Companion — v0.1.25", 0, style, 180, 100, r.Right-r.Left, r.Bottom-r.Top, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create launcher window.")
 		return

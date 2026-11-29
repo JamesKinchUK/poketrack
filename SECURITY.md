@@ -17,3 +17,5 @@ This is a private development candidate, not a security certification. Do not up
 - Review current upstream vulnerabilities and Action pins before each public release. An independent review is desirable. No guarantee of immunity from exploitation.
 
 Event tracking retains the existing feed limits. Alpha records permit up to 75 minutes of reported duration; ordinary swarms and provisional Phenos remain bounded to 30 minutes. Phenos are only accepted for Unova, with an explicit expiry and validated species/type. History is limited to the previous 30 days and at most one expired record per region/type in session memory. No new external source or persistent history file is used.
+
+A separate Pheno client permits only GET to the exact HTTPS landing-status endpoint and rejects redirects. Response JSON is capped at 1 MiB, the extracted section at 128 KiB, exactly four typed cards with up to two allowlisted species per card; location and timestamp checks apply. HTML is never rendered, links and remote image URLs are ignored. No credentials, cookies or report submissions. Pheno failures do not invalidate swarm/alpha polling.

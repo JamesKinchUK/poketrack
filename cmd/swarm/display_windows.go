@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"strings"
 	"pokemmo-companion/internal/config"
 	"pokemmo-companion/internal/display"
 	"pokemmo-companion/internal/hotkey"
@@ -256,7 +257,7 @@ func applyLayout() {
 		b := l.Row(i)
 		if activeSpriteRows[i] {
 			var sp display.Box
-			b, sp = l.SpriteRow(i)
+			b, sp = l.SpriteRowCount(i, 1+strings.Count(spriteNames[row.sprite],"|"))
 			move(row.sprite, sp, 0)
 			win.ShowWindow.Call(row.sprite,swShowNoActivate)
 		} else { win.ShowWindow.Call(row.sprite,win.SW_HIDE) }

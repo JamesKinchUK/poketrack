@@ -1,3 +1,9 @@
+# v0.1.25 candidate
+
+- Use Alphapedia landing-status for four Pheno types, with separate source health and strict data-only parsing.
+- Support two verified sprites in a Pheno row and sprites in history.
+- Report age is not a despawn countdown. Live Phenos require explicit despawn data, not yet verified in a real active Pheno response.
+
 # v0.1.24 candidate
 
 - Alpha support using validated community feed reports and actual despawn times.

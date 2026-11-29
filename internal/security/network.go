@@ -61,3 +61,14 @@ func (g guardTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	return g.base.RoundTrip(r)
 }
+
+const LandingURL = "https://alpha.pokemmotools.org/api/landing-status"
+
+type landingTransport struct { base http.RoundTripper }
+func (g landingTransport) RoundTrip(r *http.Request) (*http.Response,error) {
+	if r.Method!="GET" || r.URL==nil || r.URL.String()!=LandingURL { return nil,fmt.Errorf("landing request rejected") }
+	return g.base.RoundTrip(r)
+}
+func LandingClient() *http.Client {
+	return &http.Client{Timeout:15*time.Second,Transport:landingTransport{base:&http.Transport{Proxy:http.ProxyFromEnvironment,MaxResponseHeaderBytes:64<<10,ResponseHeaderTimeout:10*time.Second,IdleConnTimeout:30*time.Second}},CheckRedirect:func(*http.Request,[]*http.Request)error{return fmt.Errorf("landing redirect rejected")}}
+}

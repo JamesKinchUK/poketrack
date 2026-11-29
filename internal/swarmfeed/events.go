@@ -27,7 +27,12 @@ func (r Report) Name() string {
 	if r.Pokemon != "" { return r.Pokemon }
 	return r.Phenomenon
 }
-func (r Report) Title() string { return r.EventKind().String() + ": " + r.Name() }
+func (r Report) Title() string {
+	if r.EventKind()==Pheno && r.Phenomenon!="" && r.Pokemon!="" { return r.Phenomenon+" Pheno: "+r.Pokemon }
+	return r.EventKind().String() + ": " + r.Name()
+}
+func (r Report) Sprites() string { if r.SpriteNames!="" { return r.SpriteNames };return r.Pokemon }
+func (r Report) HistoryTime() time.Time { if r.HistoryOnly { return r.Reported };return r.Expires }
 
 var Regions = []string{"Kanto","Johto","Hoenn","Sinnoh","Unova"}
 
@@ -36,11 +41,11 @@ var Regions = []string{"Kanto","Johto","Hoenn","Sinnoh","Unova"}
 type History map[string]Report
 func (h History) Observe(all []Report, now time.Time) {
 	for _, r := range all {
-		if r.Expires.After(now) || r.Expires.Before(now.Add(-30*24*time.Hour)) { continue }
+		if r.HistoryTime().After(now) || r.HistoryTime().Before(now.Add(-30*24*time.Hour)) { continue }
 		k := r.Region + "/" + r.EventKind().String()
 		if old, ok := h[k]; !ok || r.Reported.After(old.Reported) { h[k] = r }
 	}
-	for k,r := range h { if r.Expires.Before(now.Add(-30*24*time.Hour)) { delete(h,k) } }
+	for k,r := range h { if r.HistoryTime().Before(now.Add(-30*24*time.Hour)) { delete(h,k) } }
 }
 func (h History) Latest(region string, mask Kind) (Report,bool) {
 	var best Report
@@ -75,11 +80,11 @@ func Rows(all []Report, h History, now time.Time, live, historical Kind, showHis
 			sec := int((r.Expires.Sub(now)+time.Second-1)/time.Second)
 			detail := fmt.Sprintf("%02d:%02d",sec/60,sec%60)
 			if !healthy { detail += "*" }
-			out = append(out,DisplayRow{Region:region,Title:r.Title(),Location:r.Location,Detail:detail,Sprite:r.Pokemon})
+			out = append(out,DisplayRow{Region:region,Title:r.Title(),Location:r.Location,Detail:detail,Sprite:r.Sprites()})
 		}
 		if showHistory && historical != 0 {
 			if r,ok := h.Latest(region,historical); ok {
-				out = append(out,DisplayRow{Region:region,Title:"Last "+r.Title(),Location:r.Location,Detail:age(r.Reported,now)})
+				out = append(out,DisplayRow{Region:region,Title:"Last "+r.Title(),Location:r.Location,Detail:age(r.Reported,now),Sprite:r.Sprites()})
 			}
 		}
 		if len(out)==start {

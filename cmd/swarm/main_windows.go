@@ -32,7 +32,8 @@ const (
 const maxVisibleRows = 12
 var regions = swarmfeed.Regions
 var history = swarmfeed.History{}
-var phenoSeen bool
+var landingReports []swarmfeed.Report
+var landingHealthy bool
 var visibleRows = 5
 var pageIndex, pageCount int
 var pageButton uintptr
@@ -121,14 +122,16 @@ func updateText(h uintptr, s string) {
 func refresh() {
 	mx.RLock()
 	all := append([]swarmfeed.Report(nil), remoteReports...)
+	all = append(all,landingReports...)
+	phenoHealthy := landingHealthy
 	loaded, healthy := feedLoaded, feedHealthy
 	fs := feedState
 	mx.RUnlock()
 	now := time.Now()
 	history.Observe(all, now)
-	for _, r := range all { if r.EventKind() == swarmfeed.Pheno { phenoSeen = true } }
+	phenoSeen := phenoHealthy
 	items := swarmfeed.Rows(all, history, now, swarmfeed.Kind(settings.LiveKinds), swarmfeed.Kind(settings.HistoryKinds), settings.ShowHistory, loaded && healthy, phenoSeen)
-	if (settings.LiveKinds & uint8(swarmfeed.Pheno) != 0 || (settings.ShowHistory && settings.HistoryKinds & uint8(swarmfeed.Pheno) != 0)) && !phenoSeen { fs += " · Pheno unverified" }
+	if (settings.LiveKinds & uint8(swarmfeed.Pheno) != 0 || (settings.ShowHistory && settings.HistoryKinds & uint8(swarmfeed.Pheno) != 0)) && !phenoSeen { fs += " · Pheno offline" }
 	changed := syncEventViewport(len(items))
 	pageCount = max(1,(len(items)+visibleRows-1)/visibleRows)
 	if pageIndex >= pageCount { pageIndex = 0 }
@@ -200,7 +203,7 @@ func pollFeed() {
 		var reports []swarmfeed.Report
 		failure := "request creation"
 		if err == nil {
-			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.24 (community swarm reader)")
+			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.25 (community swarm reader)")
 			req.Header.Set("Accept", "text/plain, application/json, */*")
 			req.Header.Set("Cache-Control", "no-cache")
 			req.Header.Set("Pragma", "no-cache")
@@ -282,6 +285,7 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		win.SetTimer.Call(h, 2, 250, 0)
 		refresh()
 		go pollFeed()
+		go pollPhenos()
 		return 0
 	case 0x0014: // WM_ERASEBKGND: paint background and region cards.
 		var rect win.Rect
@@ -420,7 +424,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "swarm.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("Swarm Tracker v0.1.24 startup")
+	log.Print("Swarm Tracker v0.1.25 startup")
 	settings = config.Load()
 	log.Printf("displaying all five regions; display mode=%s", settings.SwarmMode)
 	feed = readFeed()
@@ -462,7 +466,7 @@ func main() {
 		win.Error("Could not register swarm window.")
 		return
 	}
-	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.24", exStyle, style, x, y, width, height, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.25", exStyle, style, x, y, width, height, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create swarm overlay.")
 		return
@@ -484,5 +488,5 @@ func main() {
 			deleteObject.Call(obj)
 		}
 	}
-	log.Print("Swarm Tracker v0.1.24 window closed normally")
+	log.Print("Swarm Tracker v0.1.25 window closed normally")
 }
