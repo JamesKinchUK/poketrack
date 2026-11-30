@@ -36,13 +36,15 @@ func Path() string {
 	return filepath.Join(d, "PokeMMOCompanion", "settings.json")
 }
 func Load() Settings {
-	s := Settings{LiveKinds: 7, HistoryKinds: 7, ShowHistory: true, Enabled: map[string]bool{}, SwarmMode: "overlay", OverlayX: 1100, OverlayY: 70, SwarmOpacity: hotkey.DefaultOpacity, SwarmToggleKey: hotkey.DefaultToggle, SwarmLessKey: hotkey.DefaultLess, SwarmMoreKey: hotkey.DefaultMore}
+	s := Settings{LiveKinds: 7, HistoryKinds: 0, ShowHistory: false, Enabled: map[string]bool{}, SwarmMode: "overlay", OverlayX: 1100, OverlayY: 70, SwarmOpacity: hotkey.DefaultOpacity, SwarmToggleKey: hotkey.DefaultToggle, SwarmLessKey: hotkey.DefaultLess, SwarmMoreKey: hotkey.DefaultMore}
 	b, e := security.ReadBounded(Path(), 64<<10)
 	if e == nil {
 		_ = json.Unmarshal(b, &s)
 	}
 	s.LiveKinds &= 7
 	s.HistoryKinds &= 7
+	if !s.ShowHistory { s.HistoryKinds=0 }
+	s.ShowHistory=s.HistoryKinds!=0
 	if s.Enabled == nil {
 		s.Enabled = map[string]bool{}
 	}
@@ -64,6 +66,14 @@ func Load() Settings {
 		s.SwarmMoreKey = hotkey.DefaultMore
 	}
 	return s
+}
+func (s *Settings) ToggleHistory() {
+	if s.ShowHistory { s.HistoryKinds=0 } else { s.HistoryKinds=7 }
+	s.ShowHistory=s.HistoryKinds!=0
+}
+func (s *Settings) ToggleHistoryKind(kind uint8) {
+	s.HistoryKinds=(s.HistoryKinds^kind)&7
+	s.ShowHistory=s.HistoryKinds!=0
 }
 func (s Settings) Shortcuts() [3]string {
 	return [3]string{s.SwarmToggleKey, s.SwarmLessKey, s.SwarmMoreKey}

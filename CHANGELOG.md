@@ -1,3 +1,10 @@
+# v0.1.26 candidate
+
+- History disabled by default; synchronize master and individual history toggles, retaining saved enabled preferences.
+- Fade historical text and sprites; join adjacent cards within the same region.
+- Historical age and latest ordering use reported despawn time, with report-time fallback marked Seen for Phenos without expiry.
+- Remove tracker footer; attribution and feed health in settings. Shorten history heading.
+
 # v0.1.25 candidate
 
 - Use Alphapedia landing-status for four Pheno types, with separate source health and strict data-only parsing.

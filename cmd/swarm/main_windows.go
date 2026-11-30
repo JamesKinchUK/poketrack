@@ -38,6 +38,10 @@ var phenoLiveVerified bool
 var visibleRows = 5
 var pageIndex, pageCount int
 var pageButton uintptr
+var rowRegions [maxVisibleRows]string
+var rowHistorical [maxVisibleRows]bool
+var historyBrush uintptr
+var settingsFeedStatus uintptr
 var (
 	hwnd, feedStatusLabel, modeButton, headerLabel, subtitleLabel            uintptr
 	rows                                                                     [maxVisibleRows]regionRow
@@ -94,6 +98,28 @@ var cardBg = rgb(34, 42, 54)
 var bright = rgb(235, 241, 248)
 var muted = rgb(168, 184, 202)
 var accent = rgb(125, 207, 231)
+var historyBg = rgb(29, 35, 45)
+const historyStrength uint32 = 65
+
+func fadeColour(fg,bg uintptr, strength uint32) uintptr {
+	var out uintptr
+	for _, shift:=range []uint{0,8,16} {
+		a,b:=uint32((fg>>shift)&255),uint32((bg>>shift)&255)
+		out |= uintptr((a*strength+b*(100-strength))/100)<<shift
+	}
+	return out
+}
+func styleHistoryRow(i int, historical bool) {
+	r:=rows[i]
+	cols:=[]uintptr{accent,bright,bright,muted}
+	for j,h:=range []uintptr{r.region,r.pokemon,r.location,r.detail} {
+		st:=labelStyle{cols[j],cardBg,rowBrush}
+		if historical { st=labelStyle{fadeColour(cols[j],historyBg,historyStrength),historyBg,historyBrush} }
+		labels[h]=st
+		invalidateRect.Call(h,0,1)
+	}
+	invalidateRect.Call(r.sprite,0,1)
+}
 
 func font(height int32, weight uintptr) uintptr {
 	f, _, _ := createFont.Call(uintptr(height), 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(win.UTF16("Segoe UI"))))
@@ -141,6 +167,8 @@ func refresh() {
 	for i, row := range rows {
 		idx := start+i
 		if i >= visibleRows || idx >= len(items) {
+			if rowRegions[i]!="" { rowRegions[i]="";changed=true }
+			if rowHistorical[i] { rowHistorical[i]=false;styleHistoryRow(i,false);changed=true }
 			setRowSprite(row.sprite, "")
 			if activeSpriteRows[i] { activeSpriteRows[i]=false; changed=true }
 			updateText(row.region,"")
@@ -150,6 +178,8 @@ func refresh() {
 			continue
 		}
 		v := items[idx]
+		if rowRegions[i]!=v.Region { rowRegions[i]=v.Region;changed=true }
+		if rowHistorical[i]!=v.Historical { rowHistorical[i]=v.Historical;styleHistoryRow(i,v.Historical);changed=true }
 		updateText(row.region,v.Region)
 		updateText(row.pokemon,v.Title)
 		updateText(row.location,v.Location)
@@ -161,6 +191,7 @@ func refresh() {
 		if activeSpriteRows[i] != ready { activeSpriteRows[i]=ready; changed=true }
 	}
 	updateText(feedStatusLabel,fs)
+	if settingsFeedStatus!=0 { updateText(settingsFeedStatus,fs) }
 	if pageCount>1 {
 		win.Text(pageButton,fmt.Sprintf("%d/%d >",pageIndex+1,pageCount))
 	} else { win.Text(pageButton,"") }
@@ -207,7 +238,7 @@ func pollFeed() {
 		var reports []swarmfeed.Report
 		failure := "request creation"
 		if err == nil {
-			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.25 (community swarm reader)")
+			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.26 (community swarm reader)")
 			req.Header.Set("Accept", "text/plain, application/json, */*")
 			req.Header.Set("Cache-Control", "no-cache")
 			req.Header.Set("Pragma", "no-cache")
@@ -262,6 +293,7 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		hwnd = h
 		backgroundBrush, _, _ = createBrush.Call(bg)
 		rowBrush, _, _ = createBrush.Call(cardBg)
+		historyBrush, _, _ = createBrush.Call(historyBg)
 		normalFont = font(-14, 400)
 		boldFont = font(-16, 600)
 		headerFont = font(-21, 600)
@@ -297,9 +329,13 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		fillRect.Call(w, uintptr(unsafe.Pointer(&rect)), backgroundBrush)
 		for i := 0; i < visibleRows; i++ {
 			layout := currentLayout()
-			y := layout.Top + int32(i)*layout.Step
-			rect = win.Rect{Left: 6, Top: y, Right: layout.Width - 6, Bottom: y + layout.RowHeight}
-			fillRect.Call(w, uintptr(unsafe.Pointer(&rect)), rowBrush)
+			if rowRegions[i]=="" { continue }
+			joined:=i+1<visibleRows && rowRegions[i]==rowRegions[i+1]
+			b:=layout.CardBounds(i,joined)
+			rect = win.Rect{Left:b.X,Top:b.Y,Right:b.X+b.W,Bottom:b.Y+b.H}
+			brush:=rowBrush
+			if rowHistorical[i] { brush=historyBrush }
+			fillRect.Call(w, uintptr(unsafe.Pointer(&rect)), brush)
 		}
 		return 1
 	case 0x0138: // WM_CTLCOLORSTATIC
@@ -428,7 +464,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "swarm.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("Swarm Tracker v0.1.25 startup")
+	log.Print("Swarm Tracker v0.1.26 startup")
 	settings = config.Load()
 	log.Printf("displaying all five regions; display mode=%s", settings.SwarmMode)
 	feed = readFeed()
@@ -470,7 +506,7 @@ func main() {
 		win.Error("Could not register swarm window.")
 		return
 	}
-	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.25", exStyle, style, x, y, width, height, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.26", exStyle, style, x, y, width, height, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create swarm overlay.")
 		return
@@ -492,5 +528,5 @@ func main() {
 			deleteObject.Call(obj)
 		}
 	}
-	log.Print("Swarm Tracker v0.1.25 window closed normally")
+	log.Print("Swarm Tracker v0.1.26 window closed normally")
 }

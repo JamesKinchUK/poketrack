@@ -113,9 +113,26 @@ func TestMigrateOldDefaultGeometry(t *testing.T) {
 func TestEventPreferences(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME",t.TempDir())
 	s:=Load()
-	if s.LiveKinds!=7 || s.HistoryKinds!=7 || !s.ShowHistory { t.Fatal(s) }
+	if s.LiveKinds!=7 || s.HistoryKinds!=0 || s.ShowHistory { t.Fatal(s) }
 	s.LiveKinds=0;s.HistoryKinds=2;s.ShowHistory=false
 	if e:=Save(s);e!=nil { t.Fatal(e) }
 	s=Load()
-	if s.LiveKinds!=0 || s.HistoryKinds!=2 || s.ShowHistory { t.Fatal(s) }
+	if s.LiveKinds!=0 || s.HistoryKinds!=0 || s.ShowHistory { t.Fatal(s) }
+}
+
+func TestHistoryControlSync(t *testing.T) {
+	s:=Settings{HistoryKinds:7,ShowHistory:true,LiveKinds:3}
+	s.ToggleHistory()
+	if s.ShowHistory || s.HistoryKinds!=0 { t.Fatal(s) }
+	s.ToggleHistoryKind(2)
+	if !s.ShowHistory || s.HistoryKinds!=2 { t.Fatal(s) }
+	s.ToggleHistoryKind(2)
+	if s.ShowHistory || s.HistoryKinds!=0 { t.Fatal(s) }
+	s.ToggleHistory()
+	if !s.ShowHistory || s.HistoryKinds!=7 || s.LiveKinds!=3 { t.Fatal(s) }
+	t.Setenv("XDG_CONFIG_HOME",t.TempDir())
+	s.HistoryKinds=2
+	if e:=Save(s);e!=nil { t.Fatal(e) }
+	got:=Load()
+	if !got.ShowHistory || got.HistoryKinds!=2 { t.Fatal(got) }
 }

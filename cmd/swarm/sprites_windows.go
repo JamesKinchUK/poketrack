@@ -32,7 +32,7 @@ var stretchDIB = win.Gdi32.NewProc("StretchDIBits")
 
 // Blit a transparent sprite against the themed background. Premultiplied Go
 // RGBA is blended before copying a top-down 32-bit DIB to GDI.
-func drawImage(dc uintptr, img image.Image, r win.Rect, bg uintptr, crop bool) {
+func drawImage(dc uintptr, img image.Image, r win.Rect, bg uintptr, crop bool, strength ...uint32) {
 	if img == nil {
 		return
 	}
@@ -62,6 +62,7 @@ func drawImage(dc uintptr, img image.Image, r win.Rect, bg uintptr, crop bool) {
 				R = sr/257 + br*(65535-a)/65535
 				G = sg/257 + bgG*(65535-a)/65535
 				B = sb/257 + bb*(65535-a)/65535
+				if len(strength)>0 { n:=strength[0]; R=(R*n+br*(100-n))/100;G=(G*n+bgG*(100-n))/100;B=(B*n+bb*(100-n))/100 }
 			}
 			pixels[i], pixels[i+1], pixels[i+2] = byte(B), byte(G), byte(R)
 		}
@@ -132,7 +133,9 @@ func spriteProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		dc, _, _ := win.User32.NewProc("BeginPaint").Call(h, uintptr(unsafe.Pointer(&p)))
 		var r win.Rect
 		getClientRect.Call(h, uintptr(unsafe.Pointer(&r)))
-		fillRect.Call(dc, uintptr(unsafe.Pointer(&r)), rowBrush)
+		brush,col,opacity:=rowBrush,cardBg,uint32(100)
+		for i,row:=range rows { if row.sprite==h && rowHistorical[i] { brush,col,opacity=historyBrush,historyBg,historyStrength;break } }
+		fillRect.Call(dc, uintptr(unsafe.Pointer(&r)), brush)
 		spriteMu.Lock()
 		imgs:=[]image.Image{}
 		for _,k:=range strings.Split(spriteNames[h],"|") { if im:=spriteImages[k];im!=nil { imgs=append(imgs,im) } }
@@ -141,7 +144,7 @@ func spriteProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			part:=r
 			part.Left=r.Left+int32(i)*(r.Right-r.Left)/int32(len(imgs))
 			part.Right=r.Left+int32(i+1)*(r.Right-r.Left)/int32(len(imgs))
-			drawImage(dc,img,part,cardBg,true)
+			drawImage(dc,img,part,col,true,opacity)
 		}
 		win.User32.NewProc("EndPaint").Call(h, uintptr(unsafe.Pointer(&p)))
 		return 0

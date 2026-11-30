@@ -19,7 +19,7 @@ func pollPhenos() {
 		req,err:=http.NewRequest(http.MethodGet,security.LandingURL,nil)
 		if err==nil {
 			req.Header.Set("Accept","application/json")
-			req.Header.Set("User-Agent","PokeMMOCompanion/0.1.25 (community event reader)")
+			req.Header.Set("User-Agent","PokeMMOCompanion/0.1.26 (community event reader)")
 			req.Header.Set("Cache-Control","no-cache")
 			resp,e:=client.Do(req)
 			err=e

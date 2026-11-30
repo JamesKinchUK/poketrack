@@ -43,7 +43,7 @@ func (h History) Observe(all []Report, now time.Time) {
 	for _, r := range all {
 		if r.HistoryTime().After(now) || r.HistoryTime().Before(now.Add(-30*24*time.Hour)) { continue }
 		k := r.Region + "/" + r.EventKind().String()
-		if old, ok := h[k]; !ok || r.Reported.After(old.Reported) { h[k] = r }
+		if old, ok := h[k]; !ok || r.HistoryTime().After(old.HistoryTime()) { h[k] = r }
 	}
 	for k,r := range h { if r.HistoryTime().Before(now.Add(-30*24*time.Hour)) { delete(h,k) } }
 }
@@ -53,12 +53,17 @@ func (h History) Latest(region string, mask Kind) (Report,bool) {
 	for _, k := range []Kind{Swarm,Alpha,Pheno} {
 		if mask & k == 0 { continue }
 		r,ok := h[region+"/"+k.String()]
-		if ok && (!found || r.Reported.After(best.Reported)) { best,found = r,true }
+		if ok && (!found || r.HistoryTime().After(best.HistoryTime())) { best,found = r,true }
 	}
 	return best,found
 }
 type DisplayRow struct {
 	Region, Title, Location, Detail, Sprite string
+	Historical bool
+}
+func historyTitle(r Report) string {
+	if r.HistoryOnly { return "Seen "+r.Title() }
+	return "Last "+r.Title()
 }
 func age(t, now time.Time) string {
 	d := now.Sub(t)
@@ -86,7 +91,7 @@ func Rows(all []Report, h History, now time.Time, live, historical Kind, showHis
 		}
 		if showHistory && historical != 0 {
 			if r,ok := h.Latest(region,historical); ok {
-				out = append(out,DisplayRow{Region:region,Title:"Last "+r.Title(),Location:r.Location,Detail:age(r.Reported,now),Sprite:r.Sprites()})
+				out = append(out,DisplayRow{Region:region,Title:historyTitle(r),Location:r.Location,Detail:age(r.HistoryTime(),now),Sprite:r.Sprites(),Historical:true})
 			}
 		}
 		if len(out)==start {

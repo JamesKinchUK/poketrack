@@ -170,7 +170,9 @@ func updateOverlayZOrder() {
 }
 
 func preferredLayout() display.Layout {
-	return display.ForSize(settings.SwarmMode, settings.OverlayWidth, settings.OverlayHeight)
+	l:=display.ForSize(settings.SwarmMode, settings.OverlayWidth, settings.OverlayHeight)
+	l.Footer.Y=l.Height-6
+	return l
 }
 var autoExtraHeight int32
 var lastViewportKey string
@@ -223,6 +225,7 @@ func currentLayout() display.Layout {
 			}
 		}
 	}
+	base.Footer.Y=base.Height-6
 	return display.WithRows(base,max(1,min(visibleRows,int((base.Footer.Y-base.Top)/34))))
 }
 func applyOpacity() {
@@ -278,11 +281,7 @@ func applyLayout() {
 		move(pageButton,display.Box{X:l.ButtonX-60,Y:l.Button.Y,W:54,H:20},compactFont)
 		win.ShowWindow.Call(pageButton,swShowNoActivate)
 	} else { win.ShowWindow.Call(pageButton,win.SW_HIDE) }
-	f := normalFont
-	if settings.SwarmMode == "overlay" {
-		f = compactFont
-	}
-	move(feedStatusLabel, l.Footer, f)
+	win.ShowWindow.Call(feedStatusLabel,win.SW_HIDE)
 }
 
 var activeSpriteRows [maxVisibleRows]bool

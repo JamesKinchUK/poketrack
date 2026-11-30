@@ -109,7 +109,7 @@ func openSettings() {
 		}
 		settingsClassRegistered = true
 	}
-	const w, h int32 = 454, 536
+	const w, h int32 = 454, 600
 	parent := win.GetRect(hwnd)
 	x, y := settingsPosition(parent, w, h)
 	originalSettings, originalRect = settings, parent
@@ -164,7 +164,7 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			status = "Shortcuts inactive: " + registrationError
 		}
 		settingsLabel(h, "Live events", 16, 328, 138, 25, bright, boldFont)
-		settingsLabel(h, "Latest expired report", 16, 366, 165, 25, bright, boldFont)
+		settingsLabel(h, "Event history", 16, 366, 150, 25, bright, boldFont)
 		names := []string{"Swarms","Alphas","Phenos"}
 		for i,n:=range names {
 			eventButtons[i]=settingsButton(h,n,176+int32(i)*88,324,84,30,820+i)
@@ -173,9 +173,11 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 		eventButtons[6]=settingsButton(h,"Show history",176,363,262,30,826)
 		settingsLabel(h,"History types",16,410,152,22,muted,normalFont)
 		settingsStatus = settingsLabel(h, status, 16, 454, 420, 30, rgb(255, 185, 140), compactFont)
-		settingsLabel(h, "Designed by Mr. Kinch", 16, 504, 228, 19, muted, compactFont)
-		settingsButton(h, "Save", 252, 498, 90, 28, 806)
-		settingsButton(h, "Cancel", 350, 498, 88, 28, 807)
+		settingsLabel(h,"Event data: Alphapedia (community reports)",16,489,422,20,muted,compactFont)
+		settingsFeedStatus=settingsLabel(h,lastText[feedStatusLabel],16,511,422,39,muted,compactFont)
+		settingsLabel(h, "Designed by Mr. Kinch", 16, 568, 228, 19, muted, compactFont)
+		settingsButton(h, "Save", 252, 562, 90, 28, 806)
+		settingsButton(h, "Cancel", 350, 562, 88, 28, 807)
 		updateEventButtons()
 		return 0
 	case 0x0014: // WM_ERASEBKGND
@@ -220,8 +222,8 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			id:=int(win.GetLoWord(w))
 			switch {
 			case id<=822: settings.LiveKinds ^= uint8(1<<(id-820))
-			case id<=825: settings.HistoryKinds ^= uint8(1<<(id-823))
-			default: settings.ShowHistory = !settings.ShowHistory
+			case id<=825: settings.ToggleHistoryKind(uint8(1<<(id-823)))
+			default: settings.ToggleHistory()
 			}
 			pageIndex=0
 			updateEventButtons()
@@ -242,6 +244,7 @@ func settingsProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			delete(lastText, c)
 		}
 		settingsLabels = nil
+		settingsFeedStatus=0
 		settingsWindow = 0
 		opacitySlider = 0
 		sliderDragging = false

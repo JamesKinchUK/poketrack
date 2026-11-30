@@ -201,3 +201,9 @@ func WithRows(l Layout, count int) Layout {
 	l.RowHeight=l.Step-3
 	return l
 }
+
+func (l Layout) CardBounds(i int, joined bool) Box {
+	h:=l.RowHeight
+	if joined { h=l.Step }
+	return Box{6,l.Top+int32(i)*l.Step,l.Width-12,h}
+}

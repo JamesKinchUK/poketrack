@@ -48,3 +48,22 @@ func TestDistinctPhenosSameLocation(t *testing.T) {
 	b:=a;b.Phenomenon="Shadow"
 	if len(ForRegion([]Report{a,b},"Unova",now))!=2 { t.Fatal("distinct phenomena merged") }
 }
+
+func TestHistoryUsesDespawn(t *testing.T) {
+	now:=time.Unix(1800000000,0)
+	h:=History{}
+	h.Observe([]Report{
+		{Kind:Alpha,Pokemon:"Salamence",Region:"Unova",Reported:now.Add(-75*time.Minute),Expires:now.Add(-3*time.Minute)},
+		{Kind:Swarm,Pokemon:"Trapinch",Region:"Unova",Reported:now.Add(-45*time.Minute),Expires:now.Add(-15*time.Minute)},
+	},now)
+	r,ok:=h.Latest("Unova",AllKinds)
+	if !ok || r.Kind!=Alpha { t.Fatal(r,ok) }
+	for _, row:=range Rows(nil,h,now,AllKinds,AllKinds,true,true,true) {
+		if row.Region=="Unova" && (!row.Historical || row.Detail!="3m ago") { t.Fatal(row) }
+	}
+	h=History{}
+	h.Observe([]Report{{Kind:Pheno,Phenomenon:"Dust",Pokemon:"Drilbur",Region:"Unova",HistoryOnly:true,Reported:now.Add(-2*time.Hour)}},now)
+	for _,row:=range Rows(nil,h,now,AllKinds,AllKinds,true,true,true) {
+		if row.Region=="Unova" && (!row.Historical || row.Detail!="2h ago" || !strings.HasPrefix(row.Title,"Seen ")) { t.Fatal(row) }
+	}
+}

@@ -1,4 +1,4 @@
-# PokeMMO Companion v0.1.25 — security candidate
+# PokeMMO Companion v0.1.26 — security candidate
 
 Designed by Mr. Kinch. Unofficial Windows x64 desktop companion. The swarm tracker displays public Alphapedia reports for all five regions with reported despawn times. No accounts, chat logs, gameplay automation, game-memory reads, network interception, rendering hooks or injection.
 
@@ -22,3 +22,5 @@ For a supported toolchain, use the included GitHub Actions workflow (automatic p
 Live Swarms, Alphas and provisional Phenos can be toggled separately. History independently shows the latest expired matching report per region from the bounded feed or current session. Both live reports and history are grouped by region; a page control appears if all rows cannot fit. The Google export sample confirms swarms and alphas only; Pheno parsing is provisional until a real typed report with an explicit expiry is confirmed. The tracker never invents a pheno timer. No additional network endpoint has been added.
 
 Pheno history now comes from the public Alphapedia landing-status JSON. The four typed cards are parsed as data only, including up to two validated Pokémon per card and source-reported age. An active countdown requires explicit despawn metadata; age alone never implies activity. The supplied real response contains history only. Existing Google export remains the source for swarms and alphas. Historical rows can show verified sprites, including two for a pheno.
+
+History defaults to off for new settings. The master control clears all history types when disabled and selects all when enabled; selecting an individual type turns history on. Historical rows use the reported expiry time where available, or the report time marked Seen if expiry is unknown. Source attribution and connection status are in settings. History rows are visually faded by colour blending, not a change to the whole window opacity.

@@ -146,3 +146,11 @@ func TestOverlayDefaultSpacing(t *testing.T) {
 	if r.Pokemon.W < 180 || r.Pokemon.X+r.Pokemon.W > r.Detail.X || sp.X+sp.W >= r.Pokemon.X { t.Fatal(r, sp) }
 	if l.RowHeight-r.Pokemon.H-r.Location.H < 6 { t.Fatal("insufficient vertical padding") }
 }
+
+func TestGroupedCardBounds(t *testing.T) {
+	for _,mode:=range []string{"overlay","window"} {
+		l:=ForMode(mode)
+		a,b:=l.CardBounds(0,true),l.CardBounds(1,false)
+		if a.Y+a.H!=b.Y || b.Y+b.H>=l.CardBounds(2,false).Y { t.Fatal(a,b) }
+	}
+}
