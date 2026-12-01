@@ -57,6 +57,18 @@ for oid, paths in sorted(blob_paths.items()):
             for name, pattern in patterns.items():
                 if pattern.search(data):
                     kinds.add(name)
+    # Exact reviewed historical test fixture blobs. Never suppress new content,
+    # different paths, or additional classes of findings.
+    if (
+        oid in {
+            "4f11e6a6fcde81f32d08f01c0fa745eb33cf975a",
+            "f378251bd163f414faac0ff09aa12451f310ed5f",
+        }
+        and paths == {"internal/security/security_test.go"}
+        and kinds == {"email-address", "windows-user-path"}
+    ):
+        print("REVIEWED synthetic test fixture", oid)
+        kinds.clear()
     if kinds:
         findings += 1
         print("REVIEW", oid, ",".join(sorted(kinds)))
