@@ -1,26 +1,53 @@
-# PokeMMO Companion v0.1.26 — security candidate
+# PokeMMO Companion
 
-Designed by Mr. Kinch. Unofficial Windows x64 desktop companion. The swarm tracker displays public Alphapedia reports for all five regions with reported despawn times. No accounts, chat logs, gameplay automation, game-memory reads, network interception, rendering hooks or injection.
+An independent, free Windows x64 desktop companion, designed by Mr. Kinch. See community-reported events without leaving the game.
 
-**Not a public release.** This candidate has not been run on Windows in the build environment. Use v0.1.20 as a rollback reference; neither build is approved by PokeMMO. Do not continue using any build if a client tampering warning occurs. PokeMMO support stated that it does not review or approve third-party applications; informational tools are generally allowed provided they do not interfere with the client or automate gameplay. Compatibility is not guaranteed.
+**Release preparation — v0.1.27 private candidate. No public beta is available yet.** The repository and downloads remain private until the release gates in [RELEASE.md](RELEASE.md) are satisfied.
 
-## Private testing and installation
+## Features
 
-Keep the previous version in its own folder; extract a complete candidate into a new local folder (do not mix executables across releases). Start `PokeMMO Companion.exe`. Your settings in `%APPDATA%\PokeMMOCompanion` are retained. A development diagnostic build produced using an unsupported Go compiler disables the live feed and is intended for offline UI tests only. The supported-toolchain candidate produced by CI enables the feed. Do not distribute either as a public beta until the release checklist has been completed. No elevation is needed. If the file picker fails, paste the full local path to the official PokeMMO.exe. No third-party add-on executables are allowed; only the bundled hash-verified add-on can launch.
+- Swarm and Alpha reports across all five regions, with source-reported despawn times.
+- Pheno history in Unova; active Pheno detection requires an explicit expiry and is not yet verified against a real active report.
+- Independent live and history filters, with history off by default. Historical records use expiry times where available and otherwise indicate report age.
+- External resizable, draggable overlay or ordinary window; configurable opacity and keyboard shortcuts.
+- Optional Windows borderless presentation and opt-in ANGLE graphics preference, with a backup.
+- Local settings and logs; no companion account, ads, gameplay automation, game memory reads, rendering hooks, injection or game-traffic interception.
 
-Use ANGLE and windowed/borderless mode; exclusive fullscreen and native OpenGL may hide the overlay. The launcher can optionally change the game's graphics preference with explicit confirmation while the game is closed. It makes a local exact backup and rejects ambiguous or linked configuration paths. First-time ANGLE library setup may still need to be done by PokeMMO itself; if uncertain, use its own settings. True borderless is optional and uses Windows window management. Neither is formally approved by PokeMMO; turn off those functions if compatibility is uncertain. To restore the graphics config, close PokeMMO and replace `config/main.properties` with the corresponding `main.properties.companion-backup-*` file; retain a copy of the current config first. Never restore an unknown backup.
+## Installation and verification
 
-Click the cog for display mode, opacity, and keybinds. Drag header/edges to move/resize. Defaults: Ctrl+Alt+F8 show/hide, Ctrl+Alt+F9/F10 adjust opacity by 10 percentage points. Preferences are saved locally. The overlay stays above other apps when visible; hide it if needed.
+Windows x64 and an existing official PokeMMO installation are required. Use only a release explicitly published by the maintainer on the eventual official GitHub Releases page. Private CI artifacts expire and are not public releases.
 
-## Data and sprites
+1. Download the ZIP and its matching SHA-256 file from the official release page. Compare the SHA-256 in PowerShell using `Get-FileHash .\<downloaded ZIP> -Algorithm SHA256` (replace the placeholder with the actual filename). For attested public builds, verify with `gh attestation verify <downloaded ZIP> --repo OWNER/REPO` using the official repository.
+2. Extract the entire ZIP into a new local folder. Do not mix executable files from different versions.
+3. Open `PokeMMO Companion.exe`, select the official local PokeMMO.exe and launch. No administrator privileges are required.
+4. Open the tracker's cog to change mode, opacity, filters and keyboard shortcuts. Drag the header or edges to move or resize the overlay.
 
-The primary live network endpoint is the fixed public Google Docs export used by Alphapedia, with a narrow Google export redirect allowlist. It is checked every 60 seconds. Reports are community supplied, not verified game events. Zero reports is not proof that no swarms exist in the game. A malicious source can still supply plausible but false reports or become unavailable. Private candidates can retrieve fixed Black & White PNGs from a pinned PokéAPI GitHub revision, with build-bound SHA-256 verification before decoding and in-memory caching. No Pokémon artwork is bundled and public candidates keep remote sprites disabled until rights and privacy review. GitHub can see connection metadata and requested species IDs. The optional offline sprite pack requires a maintainer-reviewed, rights-cleared set with hashes embedded at build time. Existing downloaded image caches are not trusted or read. Swarm text and timers work without artwork.
+Candidates are unsigned until a signing service has been configured. Do not turn off antivirus or SmartScreen to run the companion. If an unexpected warning appears, stop and report it privately.
 
-For a supported toolchain, use the included GitHub Actions workflow (automatic private builds on pushes to main; manual dispatch remains available) or see RELEASE.md. See SECURITY.md, PRIVACY.md and CHANGELOG.md for limitations and testing details.
+## Display and controls
 
-## Event filters
-Live Swarms, Alphas and provisional Phenos can be toggled separately. History independently shows the latest expired matching report per region from the bounded feed or current session. Both live reports and history are grouped by region; a page control appears if all rows cannot fit. The Google export sample confirms swarms and alphas only; Pheno parsing is provisional until a real typed report with an explicit expiry is confirmed. The tracker never invents a pheno timer. No additional network endpoint has been added.
+Use windowed or borderless mode. ANGLE is recommended for reliable overlays; native OpenGL or exclusive fullscreen can hide them. Prefer changing graphics API using the game's own settings. The optional launcher switch requires consent while the game is closed and saves a backup; if ANGLE libraries are missing, use the game's own renderer setup. Borderless and ANGLE modifications are optional.
 
-Pheno history now comes from the public Alphapedia landing-status JSON. The four typed cards are parsed as data only, including up to two validated Pokémon per card and source-reported age. An active countdown requires explicit despawn metadata; age alone never implies activity. The supplied real response contains history only. Existing Google export remains the source for swarms and alphas. Historical rows can show verified sprites, including two for a pheno.
+Default shortcuts: Ctrl+Alt+F8 show/hide; Ctrl+Alt+F9/F10 decrease/increase opacity in 10% steps. The visible overlay is above ordinary desktop windows, not just PokeMMO.
 
-History defaults to off for new settings. The master control clears all history types when disabled and selects all when enabled; selecting an individual type turns history on. Historical rows use the reported expiry time where available, or the report time marked Seen if expiry is unknown. Source attribution and connection status are in settings. History rows are visually faded by colour blending, not a change to the whole window opacity.
+## Uninstall / rollback
+
+Close the game and companion. Delete the extracted companion folder. To remove preferences and logs as well, delete `%APPDATA%\PokeMMOCompanion`. This is optional; keeping it preserves preferences for later installs.
+
+If you used the ANGLE switch, close PokeMMO and change the graphics preference in the game or restore the corresponding known `config/main.properties.companion-backup-*` to `config/main.properties`. Preserve a copy of the current configuration first. Do not restore unknown backups. Remove backups only when no longer needed.
+
+## Data and limitations
+
+Thanks to **[Alphapedia](https://alpha.pokemmotools.org/)** for its community event information. The current private candidate polls the fixed Google Docs export and public landing-status API every 60 seconds. These are player reports rather than verified game events; missing or inaccurate reports are possible. Pheno report ages alone do not establish that a Pheno is active. History is bounded and not a complete archive.
+
+Private sprite-enabled tests use SHA-256-verified, revision-pinned Pokémon PNGs. Public candidates disable retrieval and bundle no Pokémon artwork. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [PRIVACY.md](PRIVACY.md).
+
+## Safety and support
+
+Not endorsed by PokeMMO. Stop using if a client tampering warning appears. The companion is not approved by PokeMMO or guaranteed compatible with anti-cheat. Community reports and the operating system can change. The application does not require administrator access.
+
+For ordinary bugs, use GitHub Issues once the repository is public. Do not include personal information, full logs, game credentials or configuration files. See [SECURITY.md](SECURITY.md) for private security reporting, [PRIVACY.md](PRIVACY.md) for network and local storage details, and [CODE_SIGNING.md](CODE_SIGNING.md) for signing status.
+
+## Source and builds
+
+Original code: [MIT licence](LICENSE). Third-party content is excluded from that grant. Builds use a pinned Go toolchain, no third-party Go modules, and pinned GitHub Actions. See [RELEASE.md](RELEASE.md), [CHANGELOG.md](CHANGELOG.md) and `python3 scripts/build.py --help`. Public candidates require a separate manually approved release; automated builds never publish a release.

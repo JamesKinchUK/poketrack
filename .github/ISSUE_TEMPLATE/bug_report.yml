@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a reproducible companion issue (not a security issue)
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach full logs, game credentials, account details or personal paths. Use private vulnerability reporting for security issues. Stop using the companion if PokeMMO displays a tampering warning.
+  - type: input
+    id: version
+    attributes:
+      label: Companion version and Windows version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: display
+    attributes:
+      label: Display mode, graphics API and relevant settings

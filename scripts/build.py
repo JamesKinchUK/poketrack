@@ -48,11 +48,15 @@ with tempfile.TemporaryDirectory() as t:
  reg=[{'id':'swarm','name':'Swarm Tracker','executable':'Swarm Tracker.exe','default_enabled':True,'sha256':hashlib.sha256(tracker.read_bytes()).hexdigest()}]
  build(stage/'PokeMMO Companion.exe','./cmd/launcher',"-X 'pokemmo-companion/internal/security.TrustedAddons="+json.dumps(reg,separators=(',',':'))+"'")
  (swarm/'addon.json').write_text(json.dumps(reg[0],indent=2)+'\n')
- (stage/'VERSION.txt').write_text('v0.1.26\n'+version+'\n'+('PRIVATE DIAGNOSTIC ONLY - unsupported compiler\n' if a.dev_old_go else 'Unsigned release candidate; Windows runtime checks still required\n'))
- for f in ('README.md','SECURITY.md','PRIVACY.md','RELEASE.md','CHANGELOG.md'):
+ (stage/'VERSION.txt').write_text('v0.1.27\n'+version+'\n'+('PRIVATE DIAGNOSTIC ONLY - unsupported compiler\n' if a.dev_old_go else 'Unsigned release candidate; Windows runtime checks still required\n'))
+ for f in ('README.md','SECURITY.md','PRIVACY.md','RELEASE.md','CHANGELOG.md','LICENSE','THIRD_PARTY_NOTICES.md','CODE_SIGNING.md','WINDOWS_TESTS.md'):
   shutil.copy2(root/f,stage/f)
- # Source is included separately so its provenance can be independently reviewed.
- name='PokeMMO_Companion_v0.1.26_'+('PRIVATE_Diagnostic' if a.dev_old_go else 'Windows_RC')+'.zip'
+ goroot=pathlib.Path(subprocess.check_output(['go','env','GOROOT'],env=env,text=True).strip())
+ notices=stage/'licenses';notices.mkdir()
+ for f in ('LICENSE','PATENTS'):
+  shutil.copy2(goroot/f,notices/('Go-'+f+'.txt'))
+ # Source is reviewed independently in the official repository.
+ name='PokeMMO_Companion_v0.1.27_'+('PRIVATE_Diagnostic' if a.dev_old_go else 'Windows_RC')+'.zip'
  z=output/name
  with zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as archive:
   for f in sorted(stage.rglob('*')):

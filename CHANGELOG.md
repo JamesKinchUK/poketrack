@@ -1,3 +1,9 @@
+# v0.1.27 — private release preparation
+
+- Added MIT licence for original code, third-party notices, user installation/verification/uninstall guide, security reporting and signing policy, release and Windows acceptance checklists.
+- Include original-code licence and Go toolchain notices in candidate archives.
+- Manual public-equivalent private test build option; no public release or changes to gameplay or tracker behaviour.
+
 # v0.1.26 candidate
 
 - History disabled by default; synchronize master and individual history toggles, retaining saved enabled preferences.

@@ -5,3 +5,14 @@
 settings.json
 *.tmp
 /sprite-pack/
+*.rom
+*.nds
+*.gba
+*.zip
+*.7z
+*.pem
+*.key
+.env
+.env.*
+/sprite-source/
+/.sprite-source/
