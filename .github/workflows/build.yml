@@ -3,9 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       public_equivalent:
-        description: 'Build without remote sprites for private acceptance testing'
+        description: 'Build without remote sprites for testing (not the public beta)'
         type: boolean
         default: false
+      publish_beta:
+        description: 'Publish v0.2.0 beta after checks (public repository only)'
+        type: boolean
+        default: false
+  public:
   push:
     branches: [main]
   pull_request:
@@ -13,7 +18,7 @@ permissions:
   contents: read
 concurrency:
   group: candidate-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -22,6 +27,8 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - run: python3 scripts/audit_history.py
       - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
         with:
           go-version: '1.27.4'
@@ -30,7 +37,7 @@ jobs:
       - run: go test ./internal/swarmfeed -run '^$' -fuzz FuzzWiki -fuzztime 20s
       - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./cmd/launcher ./cmd/swarm
   package:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.repository.private == true))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'public' || (github.event_name == 'push' && github.event.repository.private == true))
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -48,18 +55,18 @@ jobs:
           go-version: '1.27.4'
           cache: false
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        if: github.event.repository.private == true && inputs.public_equivalent != true
+        if: inputs.public_equivalent != true
         with:
           repository: PokeAPI/sprites
           ref: c0542f7c51215d9672439012838c99f520596cbd
           path: .sprite-source
           sparse-checkout: sprites/pokemon/versions/generation-v/black-white
           persist-credentials: false
-      - name: Package private candidate with pinned sprite hashes
-        if: github.event.repository.private == true && inputs.public_equivalent != true
-        run: python3 scripts/build.py --private-sprite-source .sprite-source
-      - name: Package public-equivalent candidate without unapproved artwork
-        if: github.event.repository.private == false || inputs.public_equivalent == true
+      - name: Package candidate with pinned sprite hashes
+        if: inputs.public_equivalent != true
+        run: python3 scripts/build.py --remote-sprite-source .sprite-source
+      - name: Package sprite-free test candidate
+        if: inputs.public_equivalent == true
         run: python3 scripts/build.py
       - uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
         if: github.event.repository.private == false
@@ -71,3 +78,32 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 7
+  publish-beta:
+    if: github.repository == 'JamesKinchUK/pokemmo-companion' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.public_equivalent != true && (github.event_name == 'public' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta == true))
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      attestations: read
+      artifact-metadata: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Verify and publish exact attested beta archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
+          if gh release view v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace assets."
+            exit 0
+          fi
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-candidate --dir dist
+          archive=PokeMMO_Companion_v0.2.0_Windows.zip
+          (cd dist && sha256sum --check "$archive.sha256")
+          gh attestation verify "dist/$archive" --repo "$GITHUB_REPOSITORY"
+          gh release create v0.2.0 "dist/$archive" "dist/$archive.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PokeMMO Companion v0.2.0 — public beta" --notes-file PUBLIC_RELEASE.md --prerelease

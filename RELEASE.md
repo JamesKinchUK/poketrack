@@ -1,29 +1,18 @@
-# Release gates — v0.2.0 public beta
+# v0.2.0 release record
 
-Status: private release preparation (v0.1.27). No public release or visibility change is authorized by this checklist. Keep the previous private candidate separately. Never spend money without maintainer approval.
+2 December 2026: maintainer explicitly requested public release, selected existing PokéAPI runtime sprites and elected to proceed without waiting for Alphapedia permission or moderator clarification. This is a risk acceptance decision, not an assertion of third-party approval.
 
-## Required gates
+## Release procedure
 
-- [x] Original-code licence and third-party notices prepared.
-- [x] Install, verify, uninstall, privacy, security reporting and unsigned-build guidance documented.
-- [ ] Complete historical secret/privacy review of all reachable refs, commit metadata and relevant repository surfaces (issues, pull requests, releases, artifacts and logs); resolve findings before visibility change.
-- [ ] Receive Alphapedia's permission and agree endpoint(s), frequency, attribution, any data-use restrictions. The current private polling cadence is 60 seconds per endpoint; do not assume this is acceptable at public scale.
-- [ ] Confirm forum posting requirements with PokeMMO moderators. Explain optional graphics configuration and external window management. No claim of endorsement.
-- [ ] Complete rights review for data, artwork, trademarks, branding and all other non-original assets. Keep public candidates free of remote or bundled Pokémon sprites unless rights are established. Confirm release name to avoid confusion with existing projects.
-- [ ] Maintainer verifies GitHub MFA/passkey; enable appropriate branch protection/ruleset, private vulnerability reporting, Dependabot alerts, secret scanning/push protection and restrict Actions/release permissions when available at no cost. Do not imply these have been enabled without checking.
-- [ ] Review toolchain and Action pins immediately before release, and pass CI, race tests, fuzz tests and Windows cross-compilation on the exact release commit. Review available dependency/advisory updates; no automatic approval of upgrades.
-- [ ] Complete Windows acceptance checklist in [WINDOWS_TESTS.md](WINDOWS_TESTS.md), including a public-equivalent candidate with sprites off. A fresh machine is preferable. Document failures and retest after fixes.
-- [ ] Obtain explicit maintainer approval before making the repository public. Public workflow dispatch produces a candidate without Pokémon artwork, with a GitHub attestation; no push or workflow automatically publishes a release.
-- [ ] Verify exact archive, SHA-256 and provenance, then obtain explicit version-specific approval to publish GitHub Release and forum announcement. Keep unsigned status and Pheno limitations clear.
+The initial public beta workflow runs on the repository's transition from private to public, or on a manual main-branch dispatch with publish_beta enabled. It builds the exact source revision, runs the heuristic history audit, race tests, fuzz tests and Windows cross-compilation, packages the sprite-enabled Windows ZIP and matching SHA-256, attests it in the public repository and verifies the attestation before creating a non-overwriting prerelease at v0.2.0. Normal pushes cannot publish. A sprite-free test build can be selected separately. The archive contains no downloaded Pokémon artwork. No paid services or certificates are required.
 
-## Build and verify
+The maintainer must change visibility using GitHub's authenticated repository settings. This exposes source, history and Actions logs to the public. Privacy review is limited (see PRIVACY_REVIEW.md), not a guarantee that sensitive data is absent. Account MFA, repository branch protection, private vulnerability reporting, secret scanning, Dependabot security alerts and Actions settings need verification/configuration by the owner. Use free features only.
 
-The workflow pins Go 1.27.4, confirmed current stable patch on 1 December 2026; recheck https://go.dev/dl/ at release. Private pushes to main build private sprite-enabled candidates, whereas public builds are manual and omit Pokémon sprites. Manual dispatch of a private repository may select a public-equivalent candidate for acceptance testing. Private free-plan artifacts are not attested. Never distribute a private sprite-enabled or diagnostic candidate.
+## Outstanding risks and tests
 
-Run `python3 scripts/build.py` locally with the exact supported Go pin. It tests and produces an unsigned ZIP plus SHA-256. `--dev-old-go` is private diagnostic only, with live feeds disabled. `--approved-sprites` is for reviewed, rights-cleared local packs only, not a way to bypass public release policy.
+- No provider permission, moderator approval or independent artwork clearance. Credit Alphapedia and PokéAPI; do not claim endorsement. Poll at 120–150 seconds per endpoint plus failure backoff; no ntfy access. Stop or change data/sprite retrieval if requested by the respective provider or rights holder.
+- Full fresh Windows acceptance checklist and real active Pheno validation remain incomplete. Label the release an unsigned beta; do not claim Windows runtime or anti-cheat certification.
+- Free signing application deferred until eligibility; see CODE_SIGNING.md. No auto-updater. Do not disable antivirus or SmartScreen.
+- Verify the release assets and checksum after publication. The user must submit the forum announcement in their authenticated forum account.
 
-For the eventual public release, use the exact reviewed candidate ZIP from the public workflow. Compare its hash using PowerShell `Get-FileHash` and verify its GitHub artifact attestation with `gh attestation verify <ZIP> --repo OWNER/REPO`. Publish the matching checksum and release commit; do not repack or alter an attested ZIP. Checksums do not prove that software is safe. No automatic updater.
-
-## Free signing
-
-The first public beta may be unsigned if explicitly accepted. After eligibility requirements are met, apply to SignPath Foundation for free open-source signing; no certificate or approval exists now. See [CODE_SIGNING.md](CODE_SIGNING.md). Signing changes executable hashes: sign the tracker first, embed the resulting hash in the launcher, then sign the launcher, package, hash and attest the final ZIP. Never sign an existing tracker after embedding its unsigned hash.
+For local builds use the pinned Go toolchain and `python3 scripts/build.py`; supply the reviewed pinned checkout using `--remote-sprite-source` to enable downloads. The default build is sprite-free. Never distribute a diagnostic build. For public builds verify `gh attestation verify PokeMMO_Companion_v0.2.0_Windows.zip --repo JamesKinchUK/pokemmo-companion`. Checksums and attestations verify provenance/integrity, not safety.

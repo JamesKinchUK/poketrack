@@ -11,7 +11,7 @@ Record exact version, archive SHA-256, Windows version, GPU/renderer, display sc
 - [ ] Pheno history loads if provider available; live Pheno countdown only if explicit expiry is confirmed. Record unverified coverage rather than claiming it works.
 - [ ] Loss of connectivity leaves no invented live reports; recovery works; settings show feed status. Verify no unexpected external connections.
 - [ ] ANGLE switch requires confirmation while game closed, exact backup is created, cancel/permission-denied cases are handled, restore works; optional borderless mode and normal window mode.
-- [ ] Public-equivalent build works without sprites and does not fetch them.
+- [ ] Sprite-enabled beta works with verified sprites and gracefully without them; sprite-free fallback makes no sprite requests.
 - [ ] Uninstall and rollback instructions work; logs remain local and bounded.
 - [ ] Repeat key cases on another Windows machine where feasible.
 

@@ -72,7 +72,7 @@ func decode(b []byte) (image.Image, error) {
 // TrustedSprites is set at build time from a pinned source or reviewed local pack, never from a runtime mutable manifest.
 var TrustedSprites string
 
-// RemoteSprites is enabled only by the private candidate build.
+// RemoteSprites is enabled only by a sprite-enabled candidate/release build.
 var RemoteSprites string
 const SourceRevision = "c0542f7c51215d9672439012838c99f520596cbd"
 const sourceURL = "https://raw.githubusercontent.com/PokeAPI/sprites/" + SourceRevision + "/sprites/pokemon/versions/generation-v/black-white/"

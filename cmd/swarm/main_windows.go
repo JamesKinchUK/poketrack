@@ -67,7 +67,7 @@ type FeedSettings struct {
 var privateDiagnostic string
 
 func readFeed() FeedSettings {
-	return FeedSettings{URL: security.FeedURL, PollSeconds: 60, Enabled: privateDiagnostic != "true"}
+	return FeedSettings{URL: security.FeedURL, PollSeconds: 120, Enabled: privateDiagnostic != "true"}
 }
 
 type regionRow struct{ region, pokemon, location, detail, sprite uintptr }
@@ -233,12 +233,13 @@ func pollFeed() {
 		return
 	}
 	client := security.FeedClient()
+	failures:=0
 	for {
 		req, err := http.NewRequest(http.MethodGet, feed.URL, nil)
 		var reports []swarmfeed.Report
 		failure := "request creation"
 		if err == nil {
-			req.Header.Set("User-Agent", "PokeMMOCompanion/0.1.27 (community swarm reader)")
+			req.Header.Set("User-Agent", "PokeMMOCompanion/0.2.0 (community swarm reader)")
 			req.Header.Set("Accept", "text/plain, application/json, */*")
 			req.Header.Set("Cache-Control", "no-cache")
 			req.Header.Set("Pragma", "no-cache")
@@ -284,7 +285,8 @@ func pollFeed() {
 		}
 		mx.Unlock()
 		win.Post(hwnd, WM_REPORT_UPDATED, 0, 0)
-		time.Sleep(time.Duration(feed.PollSeconds) * time.Second)
+		if err!=nil { failures=min(failures+1,4) } else { failures=0 }
+		time.Sleep(swarmfeed.PollDelay(time.Duration(feed.PollSeconds)*time.Second,failures))
 	}
 }
 func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
@@ -464,7 +466,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "swarm.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("Swarm Tracker v0.1.27 startup")
+	log.Print("Swarm Tracker v0.2.0 startup")
 	settings = config.Load()
 	log.Printf("displaying all five regions; display mode=%s", settings.SwarmMode)
 	feed = readFeed()
@@ -506,7 +508,7 @@ func main() {
 		win.Error("Could not register swarm window.")
 		return
 	}
-	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.1.27", exStyle, style, x, y, width, height, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionSwarm", "Swarm Tracker — v0.2.0", exStyle, style, x, y, width, height, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create swarm overlay.")
 		return
@@ -528,5 +530,5 @@ func main() {
 			deleteObject.Call(obj)
 		}
 	}
-	log.Print("Swarm Tracker v0.1.27 window closed normally")
+	log.Print("Swarm Tracker v0.2.0 window closed normally")
 }

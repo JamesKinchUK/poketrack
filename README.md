@@ -2,7 +2,7 @@
 
 An independent, free Windows x64 desktop companion, designed by Mr. Kinch. See community-reported events without leaving the game.
 
-**Release preparation — v0.1.27 private candidate. No public beta is available yet.** The repository and downloads remain private until the release gates in [RELEASE.md](RELEASE.md) are satisfied.
+**v0.2.0 public beta.** The [GitHub Releases page](https://github.com/JamesKinchUK/pokemmo-companion/releases) is the official download location once the release workflow succeeds. See [release notes](PUBLIC_RELEASE.md) for limitations.
 
 ## Features
 
@@ -15,9 +15,9 @@ An independent, free Windows x64 desktop companion, designed by Mr. Kinch. See c
 
 ## Installation and verification
 
-Windows x64 and an existing official PokeMMO installation are required. Use only a release explicitly published by the maintainer on the eventual official GitHub Releases page. Private CI artifacts expire and are not public releases.
+Windows x64 and an existing official PokeMMO installation are required. Use only a release explicitly published by the maintainer on the official GitHub Releases page. Private CI artifacts expire and are not public releases.
 
-1. Download the ZIP and its matching SHA-256 file from the official release page. Compare the SHA-256 in PowerShell using `Get-FileHash .\<downloaded ZIP> -Algorithm SHA256` (replace the placeholder with the actual filename). For attested public builds, verify with `gh attestation verify <downloaded ZIP> --repo OWNER/REPO` using the official repository.
+1. Download the ZIP and its matching SHA-256 file from the official release page. Compare the SHA-256 in PowerShell using `Get-FileHash .\<downloaded ZIP> -Algorithm SHA256` (replace the placeholder with the actual filename). For attested public builds, verify with `gh attestation verify <downloaded ZIP> --repo JamesKinchUK/pokemmo-companion` using the official repository.
 2. Extract the entire ZIP into a new local folder. Do not mix executable files from different versions.
 3. Open `PokeMMO Companion.exe`, select the official local PokeMMO.exe and launch. No administrator privileges are required.
 4. Open the tracker's cog to change mode, opacity, filters and keyboard shortcuts. Drag the header or edges to move or resize the overlay.
@@ -38,9 +38,9 @@ If you used the ANGLE switch, close PokeMMO and change the graphics preference i
 
 ## Data and limitations
 
-Thanks to **[Alphapedia](https://alpha.pokemmotools.org/)** for its community event information. The current private candidate polls the fixed Google Docs export and public landing-status API every 60 seconds. These are player reports rather than verified game events; missing or inaccurate reports are possible. Pheno report ages alone do not establish that a Pheno is active. History is bounded and not a complete archive.
+Thanks to **[Alphapedia](https://alpha.pokemmotools.org/)** for its community event information. The beta polls the fixed Google Docs export and public landing-status API every 120–150 seconds per endpoint, with failure backoff to approximately 15 minutes. Provider permission has not been confirmed. It never polls ntfy. These are player reports rather than verified game events; missing or inaccurate reports are possible. Pheno report ages alone do not establish that a Pheno is active. History is bounded and not a complete archive.
 
-Private sprite-enabled tests use SHA-256-verified, revision-pinned Pokémon PNGs. Public candidates disable retrieval and bundle no Pokémon artwork. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [PRIVACY.md](PRIVACY.md).
+Sprite-enabled builds use SHA-256-verified, revision-pinned Pokémon PNGs retrieved on demand. No Pokémon artwork is bundled; artwork rights have not been cleared. A sprite-free build remains available as a fallback. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [PRIVACY.md](PRIVACY.md).
 
 ## Safety and support
 
@@ -50,4 +50,4 @@ For ordinary bugs, use GitHub Issues once the repository is public. Do not inclu
 
 ## Source and builds
 
-Original code: [MIT licence](LICENSE). Third-party content is excluded from that grant. Builds use a pinned Go toolchain, no third-party Go modules, and pinned GitHub Actions. See [RELEASE.md](RELEASE.md), [CHANGELOG.md](CHANGELOG.md) and `python3 scripts/build.py --help`. Public candidates require a separate manually approved release; automated builds never publish a release.
+Original code: [MIT licence](LICENSE). Third-party content is excluded from that grant. Builds use a pinned Go toolchain, no third-party Go modules, and pinned GitHub Actions. See [RELEASE.md](RELEASE.md), [CHANGELOG.md](CHANGELOG.md) and `python3 scripts/build.py --help`. The initial v0.2.0 public release is explicitly authorized by the maintainer and gated on passing CI, archive checksums and public build attestation. It runs when the repository becomes public, or by explicit manual dispatch. Normal pushes never publish a release.
