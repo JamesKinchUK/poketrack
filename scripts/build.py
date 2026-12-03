@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as t:
  packed=json.dumps(manifest,separators=(',',':')) if manifest else ""
  build(tracker,'./cmd/swarm',"-X 'pokemmo-companion/internal/sprites.TrustedSprites="+packed+"'"+(" -X main.privateDiagnostic=true" if a.dev_old_go else "")+(" -X pokemmo-companion/internal/sprites.RemoteSprites=true" if a.private_sprite_source else ""))
  reg=[{'id':'swarm','name':'Swarm Tracker','executable':'Swarm Tracker.exe','default_enabled':True,'sha256':hashlib.sha256(tracker.read_bytes()).hexdigest()}]
- build(stage/'PokeMMO Companion.exe','./cmd/launcher',"-X 'pokemmo-companion/internal/security.TrustedAddons="+json.dumps(reg,separators=(',',':'))+"'")
+ build(stage/'Kinchs PokeTrack.exe','./cmd/launcher',"-X 'pokemmo-companion/internal/security.TrustedAddons="+json.dumps(reg,separators=(',',':'))+"'")
  (swarm/'addon.json').write_text(json.dumps(reg[0],indent=2)+'\n')
  (stage/'VERSION.txt').write_text('v0.2.0\n'+version+'\n'+('PRIVATE DIAGNOSTIC ONLY - unsupported compiler\n' if a.dev_old_go else 'Unsigned beta; Windows runtime checks still required\n'))
  for f in ('README.md','SECURITY.md','PRIVACY.md','RELEASE.md','CHANGELOG.md','LICENSE','THIRD_PARTY_NOTICES.md','CODE_SIGNING.md','WINDOWS_TESTS.md','PUBLIC_RELEASE.md'):
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as t:
  for f in ('LICENSE','PATENTS'):
   shutil.copy2(goroot/f,notices/('Go-'+f+'.txt'))
  # Source is reviewed independently in the official repository.
- name='PokeMMO_Companion_v0.2.0_'+('PRIVATE_Diagnostic' if a.dev_old_go else 'Windows')+'.zip'
+ name='Kinchs_PokeTrack_v0.2.0_'+('PRIVATE_Diagnostic' if a.dev_old_go else 'Windows')+'.zip'
  z=output/name
  with zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as archive:
   for f in sorted(stage.rglob('*')):

@@ -1,6 +1,6 @@
-# PokeMMO Companion
+# Kinch's PokéTrack
 
-An independent, free Windows x64 desktop companion, designed by Mr. Kinch. See community-reported events without leaving the game.
+An independent, free Windows x64 desktop companion for PokeMMO, designed by Mr. Kinch. See community-reported events without leaving the game.
 
 **v0.2.0 public beta.** The [GitHub Releases page](https://github.com/JamesKinchUK/pokemmo-companion/releases) is the official download location once the release workflow succeeds. See [release notes](PUBLIC_RELEASE.md) for limitations.
 
@@ -19,7 +19,7 @@ Windows x64 and an existing official PokeMMO installation are required. Use only
 
 1. Download the ZIP and its matching SHA-256 file from the official release page. Compare the SHA-256 in PowerShell using `Get-FileHash .\<downloaded ZIP> -Algorithm SHA256` (replace the placeholder with the actual filename). For attested public builds, verify with `gh attestation verify <downloaded ZIP> --repo JamesKinchUK/pokemmo-companion` using the official repository.
 2. Extract the entire ZIP into a new local folder. Do not mix executable files from different versions.
-3. Open `PokeMMO Companion.exe`, select the official local PokeMMO.exe and launch. No administrator privileges are required.
+3. Open `Kinchs PokeTrack.exe`, select the official local PokeMMO.exe and launch. No administrator privileges are required.
 4. Open the tracker's cog to change mode, opacity, filters and keyboard shortcuts. Drag the header or edges to move or resize the overlay.
 
 Candidates are unsigned until a signing service has been configured. Do not turn off antivirus or SmartScreen to run the companion. If an unexpected warning appears, stop and report it privately.

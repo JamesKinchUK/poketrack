@@ -1,5 +1,6 @@
 # v0.2.0 — public beta candidate
 
+- Adopt the name Kinch's PokéTrack for the launcher and public release. Preserve the existing settings location, tracker module and repository URL.
 - Prepare initial public beta release with pinned sprite retrieval, no bundled Pokémon artwork, explicit unsigned/beta limitations and attribution.
 - Reduce event polling to 120–150 seconds per endpoint with failure backoff; never poll ntfy.
 - Publish the initial release only on public transition or explicit public manual dispatch after automated checks, checksum and attestation verification. No automatic publication on normal pushes.

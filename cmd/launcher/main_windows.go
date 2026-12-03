@@ -218,11 +218,11 @@ func switchAngle() {
 	}
 	log.Printf("ANGLE switch saved; backup=%q", b)
 	validateRenderer()
-	win.Info("PokeMMO Companion", "ANGLE configured. Launch PokeMMO to apply it. If ANGLE libraries are missing, use the game's own renderer setup.\nBackup: "+b)
+	win.Info("Kinch's PokéTrack", "ANGLE configured. Launch PokeMMO to apply it. If ANGLE libraries are missing, use the game's own renderer setup.\nBackup: "+b)
 }
 func initUI() {
 	initTheme()
-	themedLabel("PokeMMO Companion", 20, 13, 500, 34, bright, titleFont, false)
+	themedLabel("Kinch's PokéTrack", 20, 13, 500, 34, bright, titleFont, false)
 	themedLabel("PokeMMO executable", 20, 64, 500, 22, muted, boldFont, false)
 	gameInput = win.Control("EDIT", "", win.WS_BORDER|win.WS_TABSTOP|win.ES_AUTOHSCROLL, 20, 88, 500, 29, hwnd, 11)
 	win.Send(gameInput, win.WM_SETFONT, normalFont, 1)
@@ -248,7 +248,7 @@ func initUI() {
 	}
 	launchY = y + 16
 	startButton = themedButton("Launch PokeMMO + Add-ons", 20, launchY, 500, 39, idLaunch)
-	themedLabel("Companion v0.2.0 | Settings saved locally", 20, launchY+53, 500, 23, muted, normalFont, false)
+	themedLabel("PokéTrack v0.2.0 | Settings saved locally", 20, launchY+53, 500, 23, muted, normalFont, false)
 	themedLabel("Designed by Mr. Kinch", 20, launchY+76, 500, 22, muted, normalFont, false)
 	themedLabel("Not endorsed by PokeMMO. Stop using if a client tampering warning appears.", 20, launchY+98, 500, 34, muted, normalFont, false)
 	win.Text(gameInput, settings.GamePath)
@@ -537,7 +537,7 @@ func wndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
 			if saveGamePath() {
 				validatePaths()
 				validateRenderer()
-				win.Info("PokeMMO Companion", "Game path saved.")
+				win.Info("Kinch's PokéTrack", "Game path saved.")
 			}
 		case idLaunch:
 			if gameActive {
@@ -595,7 +595,7 @@ func main() {
 	logger := security.NewLog(filepath.Join(filepath.Dir(config.Path()), "launcher.log"))
 	defer logger.Close()
 	log.SetOutput(logger)
-	log.Print("PokeMMO Companion v0.2.0 started")
+	log.Print("Kinch's PokéTrack v0.2.0 started")
 	settings = config.Load()
 	if settings.GamePath == "" {
 		settings.GamePath = probeGamePath()
@@ -615,7 +615,7 @@ func main() {
 		r.Right += 20
 		r.Bottom += 45
 	}
-	hwnd = win.Create("PokeMMOCompanionLauncher", "PokeMMO Companion — v0.2.0", 0, style, 180, 100, r.Right-r.Left, r.Bottom-r.Top, 0, 0)
+	hwnd = win.Create("PokeMMOCompanionLauncher", "Kinch's PokéTrack — v0.2.0", 0, style, 180, 100, r.Right-r.Left, r.Bottom-r.Top, 0, 0)
 	if hwnd == 0 {
 		win.Error("Could not create launcher window.")
 		return

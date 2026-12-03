@@ -103,7 +103,7 @@ jobs:
             exit 0
           fi
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-candidate --dir dist
-          archive=PokeMMO_Companion_v0.2.0_Windows.zip
+          archive=Kinchs_PokeTrack_v0.2.0_Windows.zip
           (cd dist && sha256sum --check "$archive.sha256")
           gh attestation verify "dist/$archive" --repo "$GITHUB_REPOSITORY"
-          gh release create v0.2.0 "dist/$archive" "dist/$archive.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PokeMMO Companion v0.2.0 — public beta" --notes-file PUBLIC_RELEASE.md --prerelease
+          gh release create v0.2.0 "dist/$archive" "dist/$archive.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Kinch's PokéTrack v0.2.0 — public beta" --notes-file PUBLIC_RELEASE.md --prerelease
