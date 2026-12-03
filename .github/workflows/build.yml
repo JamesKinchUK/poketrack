@@ -37,7 +37,7 @@ jobs:
       - run: go test ./internal/swarmfeed -run '^$' -fuzz FuzzWiki -fuzztime 20s
       - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./cmd/launcher ./cmd/swarm
   package:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'public' || (github.event_name == 'push' && github.event.repository.private == true))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'public' || (github.event_name == 'push' && github.event.repository.private == true) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish v0.2.0:')))
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -79,7 +79,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   publish-beta:
-    if: github.repository == 'JamesKinchUK/pokemmo-companion' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.public_equivalent != true && (github.event_name == 'public' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta == true))
+    if: github.repository == 'JamesKinchUK/poketrack' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.public_equivalent != true && (github.event_name == 'public' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta == true) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish v0.2.0:')))
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -2,7 +2,7 @@
 
 An independent, free Windows x64 desktop companion for PokeMMO, designed by Mr. Kinch. See community-reported events without leaving the game.
 
-**v0.2.0 public beta.** The [GitHub Releases page](https://github.com/JamesKinchUK/pokemmo-companion/releases) is the official download location once the release workflow succeeds. See [release notes](PUBLIC_RELEASE.md) for limitations.
+**v0.2.0 public beta.** The [GitHub Releases page](https://github.com/JamesKinchUK/poketrack/releases) is the official download location once the release workflow succeeds. See [release notes](PUBLIC_RELEASE.md) for limitations.
 
 ## Features
 
@@ -17,7 +17,7 @@ An independent, free Windows x64 desktop companion for PokeMMO, designed by Mr. 
 
 Windows x64 and an existing official PokeMMO installation are required. Use only a release explicitly published by the maintainer on the official GitHub Releases page. Private CI artifacts expire and are not public releases.
 
-1. Download the ZIP and its matching SHA-256 file from the official release page. Compare the SHA-256 in PowerShell using `Get-FileHash .\<downloaded ZIP> -Algorithm SHA256` (replace the placeholder with the actual filename). For attested public builds, verify with `gh attestation verify <downloaded ZIP> --repo JamesKinchUK/pokemmo-companion` using the official repository.
+1. Download the ZIP and its matching SHA-256 file from the official release page. Compare the SHA-256 in PowerShell using `Get-FileHash .\<downloaded ZIP> -Algorithm SHA256` (replace the placeholder with the actual filename). For attested public builds, verify with `gh attestation verify <downloaded ZIP> --repo JamesKinchUK/poketrack` using the official repository.
 2. Extract the entire ZIP into a new local folder. Do not mix executable files from different versions.
 3. Open `Kinchs PokeTrack.exe`, select the official local PokeMMO.exe and launch. No administrator privileges are required.
 4. Open the tracker's cog to change mode, opacity, filters and keyboard shortcuts. Drag the header or edges to move or resize the overlay.
@@ -50,4 +50,4 @@ For ordinary bugs, use GitHub Issues once the repository is public. Do not inclu
 
 ## Source and builds
 
-Original code: [MIT licence](LICENSE). Third-party content is excluded from that grant. Builds use a pinned Go toolchain, no third-party Go modules, and pinned GitHub Actions. See [RELEASE.md](RELEASE.md), [CHANGELOG.md](CHANGELOG.md) and `python3 scripts/build.py --help`. The initial v0.2.0 public release is explicitly authorized by the maintainer and gated on passing CI, archive checksums and public build attestation. It runs when the repository becomes public, or by explicit manual dispatch. Normal pushes never publish a release.
+Original code: [MIT licence](LICENSE). Third-party content is excluded from that grant. Builds use a pinned Go toolchain, no third-party Go modules, and pinned GitHub Actions. See [RELEASE.md](RELEASE.md), [CHANGELOG.md](CHANGELOG.md) and `python3 scripts/build.py --help`. The initial v0.2.0 public release is explicitly authorized by the maintainer and gated on passing CI, archive checksums and public build attestation. It runs when the repository becomes public, by explicit manual dispatch, or by the explicitly marked initial release recovery commit. Normal pushes never publish a release.
