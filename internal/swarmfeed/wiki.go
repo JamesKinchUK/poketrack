@@ -77,6 +77,10 @@ func parseEvents(r io.Reader, now time.Time, swarmOnly bool) ([]Report, error) {
 			case "": phenomenon = "Phenomenon"
 			}
 		}
+		// Seasonal swarms can be reported with only a region.
+		if kind == Swarm && x.Location == "" {
+			x.Location = "Location unknown"
+		}
 		if x.ID <= 0 || (name == "" && phenomenon == "") || !validLocation(x.Location) || x.Original.Despawn <= 0 {
 			if kind == Swarm { return nil, fmt.Errorf("invalid swarm record %d", x.ID) }
 			continue

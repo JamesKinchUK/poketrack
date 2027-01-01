@@ -7,10 +7,9 @@ on:
         type: boolean
         default: false
       publish_beta:
-        description: 'Publish v0.2.0 beta after checks (public repository only)'
+        description: 'Publish v0.2.1 beta after checks (public repository only)'
         type: boolean
         default: false
-  public:
   push:
     branches: [main]
   pull_request:
@@ -37,7 +36,7 @@ jobs:
       - run: go test ./internal/swarmfeed -run '^$' -fuzz FuzzWiki -fuzztime 20s
       - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./cmd/launcher ./cmd/swarm
   package:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'public' || (github.event_name == 'push' && github.event.repository.private == true) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish v0.2.0:')))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.repository.private == true))
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -79,7 +78,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   publish-beta:
-    if: github.repository == 'JamesKinchUK/poketrack' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.public_equivalent != true && (github.event_name == 'public' || (github.event_name == 'workflow_dispatch' && inputs.publish_beta == true) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Publish v0.2.0:')))
+    if: github.repository == 'JamesKinchUK/poketrack' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.public_equivalent != true && github.event_name == 'workflow_dispatch' && inputs.publish_beta == true
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -98,12 +97,12 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility --jq .visibility)" = PUBLIC
-          if gh release view v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view v0.2.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to replace assets."
             exit 0
           fi
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-candidate --dir dist
-          archive=Kinchs_PokeTrack_v0.2.0_Windows.zip
+          archive=Kinchs_PokeTrack_v0.2.1_Windows.zip
           (cd dist && sha256sum --check "$archive.sha256")
           gh attestation verify "dist/$archive" --repo "$GITHUB_REPOSITORY"
-          gh release create v0.2.0 "dist/$archive" "dist/$archive.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Kinch's PokéTrack v0.2.0 — public beta" --notes-file PUBLIC_RELEASE.md --prerelease
+          gh release create v0.2.1 "dist/$archive" "dist/$archive.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Kinch's PokéTrack v0.2.1 — public beta" --notes-file PUBLIC_RELEASE.md --prerelease

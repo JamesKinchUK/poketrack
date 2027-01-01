@@ -2,7 +2,7 @@
 
 An independent, free Windows x64 desktop companion for PokeMMO, designed by Mr. Kinch. See community-reported events without leaving the game.
 
-**v0.2.0 public beta.** The [GitHub Releases page](https://github.com/JamesKinchUK/poketrack/releases) is the official download location once the release workflow succeeds. See [release notes](PUBLIC_RELEASE.md) for limitations.
+**v0.2.1 public beta.** The [GitHub Releases page](https://github.com/JamesKinchUK/poketrack/releases) is the official download location once the release workflow succeeds. See [release notes](PUBLIC_RELEASE.md) for limitations.
 
 ## Features
 
@@ -50,4 +50,4 @@ For ordinary bugs, use GitHub Issues once the repository is public. Do not inclu
 
 ## Source and builds
 
-Original code: [MIT licence](LICENSE). Third-party content is excluded from that grant. Builds use a pinned Go toolchain, no third-party Go modules, and pinned GitHub Actions. See [RELEASE.md](RELEASE.md), [CHANGELOG.md](CHANGELOG.md) and `python3 scripts/build.py --help`. The initial v0.2.0 public release is explicitly authorized by the maintainer and gated on passing CI, archive checksums and public build attestation. It runs when the repository becomes public, by explicit manual dispatch, or by the explicitly marked initial release recovery commit. Normal pushes never publish a release.
+Original code: [MIT licence](LICENSE). Third-party content is excluded from that grant. Builds use a pinned Go toolchain, no third-party Go modules, and pinned GitHub Actions. See [RELEASE.md](RELEASE.md), [CHANGELOG.md](CHANGELOG.md) and `python3 scripts/build.py --help`. The public beta workflow requires a manual dispatch from main with publish_beta enabled. Normal pushes never publish a release.

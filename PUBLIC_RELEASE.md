@@ -1,6 +1,8 @@
-# Kinch's PokéTrack v0.2.0 — Public beta
+# Kinch's PokéTrack v0.2.1 — Public beta
 
 A free, unofficial Windows x64 companion for PokeMMO, designed by Mr. Kinch.
+
+**Hotfix** — A swarm with an empty location could cause every region to show “Feed unavailable”. These swarms now display “Location unknown” and other reports remain visible. Extract into a fresh folder. Your saved settings carry over.
 
 - Swarm and Alpha reports, independent filters and reported despawn timers.
 - Pheno history; active Pheno detection is still provisional.

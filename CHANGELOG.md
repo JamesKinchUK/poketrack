@@ -1,3 +1,8 @@
+# v0.2.1 — feed hotfix
+
+- Show “Location unknown” for swarms with an empty location. Keep the remaining reports visible across all regions.
+- Add a regression test for mixed reports with and without a location.
+
 # v0.2.0 — public beta candidate
 
 - Adopt the name Kinch's PokéTrack for the launcher and public release. Preserve the existing settings location, tracker module and repository URL.

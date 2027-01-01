@@ -1,12 +1,10 @@
-# v0.2.0 release record
+# v0.2.1 release record
 
 2 December 2026: maintainer explicitly requested public release, selected existing PokéAPI runtime sprites and elected to proceed without waiting for Alphapedia permission or moderator clarification. This is a risk acceptance decision, not an assertion of third-party approval.
 
 ## Release procedure
 
-The initial public beta workflow runs on the repository's transition from private to public, on a manual main-branch dispatch with publish_beta enabled, or on an explicitly marked initial release recovery commit (Publish v0.2.0:). It builds the exact source revision, runs the heuristic history audit, race tests, fuzz tests and Windows cross-compilation, packages the sprite-enabled Windows ZIP and matching SHA-256, attests it in the public repository and verifies the attestation before creating a non-overwriting prerelease at v0.2.0. Normal pushes cannot publish; the initial recovery trigger is intentionally restricted to the explicit release commit message and the official public repository. A sprite-free test build can be selected separately. The archive contains no downloaded Pokémon artwork. No paid services or certificates are required.
-
-The maintainer must change visibility using GitHub's authenticated repository settings. This exposes source, history and Actions logs to the public. Privacy review is limited (see PRIVACY_REVIEW.md), not a guarantee that sensitive data is absent. Account MFA, repository branch protection, private vulnerability reporting, secret scanning, Dependabot security alerts and Actions settings need verification/configuration by the owner. Use free features only.
+Run Windows candidate build on main with publish_beta enabled and public_equivalent disabled to publish v0.2.1. The workflow checks the source, builds the sprite-enabled archive, verifies its checksum and GitHub attestation, and creates a prerelease. It refuses to overwrite an existing release. Normal pushes do not publish. The archive contains no Pokémon artwork.
 
 ## Outstanding risks and tests
 
@@ -15,4 +13,4 @@ The maintainer must change visibility using GitHub's authenticated repository se
 - Free signing application deferred until eligibility; see CODE_SIGNING.md. No auto-updater. Do not disable antivirus or SmartScreen.
 - Verify the release assets and checksum after publication. The user must submit the forum announcement in their authenticated forum account.
 
-For local builds use the pinned Go toolchain and `python3 scripts/build.py`; supply the reviewed pinned checkout using `--remote-sprite-source` to enable downloads. The default build is sprite-free. Never distribute a diagnostic build. For public builds verify `gh attestation verify Kinchs_PokeTrack_v0.2.0_Windows.zip --repo JamesKinchUK/poketrack`. Checksums and attestations verify provenance/integrity, not safety.
+For local builds use the pinned Go toolchain and `python3 scripts/build.py`; supply the reviewed pinned checkout using `--remote-sprite-source` to enable downloads. The default build is sprite-free. Never distribute a diagnostic build. For public builds verify `gh attestation verify Kinchs_PokeTrack_v0.2.1_Windows.zip --repo JamesKinchUK/poketrack`. Checksums and attestations verify provenance/integrity, not safety.
